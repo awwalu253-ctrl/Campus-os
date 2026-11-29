@@ -14,6 +14,7 @@ from app.extensions import db
 from app.tasks.forms import TaskForm
 from app.tasks.models import Task
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 
 bp = Blueprint("tasks", __name__, url_prefix="/tasks")
@@ -34,16 +35,53 @@ def _get_owned_task(task_id):
 @bp.get("/")
 @login_required
 def index():
-    show = (request.args.get("show") or "").strip()
-    show_completed = show == "all"
+    """List the current user's tasks with Lagos-local date filters."""
+    today = datetime.now(ZoneInfo("Africa/Lagos")).date()
+    active_query = Task.query.filter_by(
+        user_id=current_user.id,
+        completed_at=None,
+    )
+    completed_query = Task.query.filter(
+        Task.user_id == current_user.id,
+        Task.completed_at.isnot(None),
+    )
 
-    query = Task.query.filter_by(user_id=current_user.id)
-    if not show_completed:
-        query = query.filter(Task.completed_at.is_(None))
+    # Summary counts always describe the complete task list, not just
+    # the currently selected filter.
+    summary = {
+        "active": active_query.count(),
+        "today": active_query.filter(Task.due_at == today).count(),
+        "overdue": active_query.filter(
+            Task.due_at.isnot(None),
+            Task.due_at < today,
+        ).count(),
+        "completed": completed_query.count(),
+    }
 
-    # Order: pending-first (completed_at NULL sorts before non-NULL when
-    # ordering by is_(None) descending), then by due date ascending with
-    # nulls last, then newest created first as tiebreaker.
+    selected_filter = (request.args.get("filter") or "all").strip().lower()
+    if selected_filter not in {"all", "today", "upcoming", "overdue", "completed"}:
+        selected_filter = "all"
+
+    # Keep the old URL working: /tasks/?show=all previously displayed
+    # both active and completed tasks.
+    legacy_show_all = request.args.get("show") == "all" and "filter" not in request.args
+
+    if selected_filter == "completed":
+        query = completed_query
+    elif legacy_show_all:
+        query = Task.query.filter_by(user_id=current_user.id)
+    else:
+        query = active_query
+        if selected_filter == "today":
+            query = query.filter(Task.due_at == today)
+        elif selected_filter == "upcoming":
+            query = query.filter(Task.due_at > today)
+        elif selected_filter == "overdue":
+            query = query.filter(
+                Task.due_at.isnot(None),
+                Task.due_at < today,
+            )
+
     tasks = query.order_by(
         Task.completed_at.is_(None).desc(),
         Task.due_at.is_(None).asc(),
@@ -54,9 +92,11 @@ def index():
     return render_template(
         "pages/tasks/index.html",
         tasks=tasks,
-        show_completed=show_completed,
+        summary=summary,
+        selected_filter=selected_filter,
+        today=today,
+        show_completed=selected_filter == "completed",
     )
-
 
 @bp.route("/new", methods=["GET", "POST"])
 @login_required

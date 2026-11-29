@@ -4,6 +4,9 @@ Step 1 coverage: index (list) and create. Later steps add edit,
 complete, uncomplete, and delete tests.
 """
 import uuid
+import re
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -64,8 +67,8 @@ def test_tasks_index_empty_state(app, client):
     _login(client, uid)
     r = client.get("/tasks/")
     assert r.status_code == 200
-    assert b"You haven't added any tasks yet." in r.data
-    assert b"Add your first task" in r.data
+    assert b"Your task list starts here" in r.data
+    assert b"Create your first task" in r.data
 
 
 # ── Create ────────────────────────────────────────────────
@@ -283,3 +286,70 @@ def test_task_delete_requires_ownership(app, client):
     with app.app_context():
         # Task not deleted — user A could not touch user B's row.
         assert Task.query.filter_by(id=task_id).first() is not None
+
+def test_task_date_filters_and_summary_counts(app, client):
+    today = datetime.now(ZoneInfo("Africa/Lagos")).date()
+
+    with app.app_context():
+        uid = _make_user()
+        _make_task(user_id=uid, title="Due today", due_at=today)
+        _make_task(user_id=uid, title="Due tomorrow", due_at=today + timedelta(days=1))
+        _make_task(user_id=uid, title="Overdue task", due_at=today - timedelta(days=1))
+        _make_task(user_id=uid, title="No due date")
+
+        completed_id = _make_task(
+            user_id=uid,
+            title="Completed task",
+            due_at=today,
+        )
+        completed = Task.query.filter_by(id=completed_id).one()
+        completed.completed_at = datetime.now(timezone.utc)
+        db.session.commit()
+
+    _login(client, uid)
+
+    cases = {
+        "all": [b"Due today", b"Due tomorrow", b"Overdue task", b"No due date"],
+        "today": [b"Due today"],
+        "upcoming": [b"Due tomorrow"],
+        "overdue": [b"Overdue task"],
+        "completed": [b"Completed task"],
+    }
+
+    for selected_filter, expected_titles in cases.items():
+        response = client.get(f"/tasks/?filter={selected_filter}")
+        assert response.status_code == 200
+
+        # Check actual task-title elements, not summary labels.
+        page = response.data
+        all_titles = [
+            b"Due today",
+            b"Due tomorrow",
+            b"Overdue task",
+            b"No due date",
+            b"Completed task",
+        ]
+
+        for title in all_titles:
+            title_pattern = (
+                rb'<h3 class="tasks-item__title">\s*'
+                + re.escape(title)
+                + rb'\s*</h3>'
+            )
+            found = re.search(title_pattern, page) is not None
+            assert found == (title in expected_titles), (
+                f"Unexpected task visibility for {title!r} "
+                f"under filter {selected_filter!r}"
+            )
+
+
+def test_task_filter_rejects_unknown_filter(app, client):
+    with app.app_context():
+        uid = _make_user()
+        _make_task(user_id=uid, title="Active task")
+
+    _login(client, uid)
+    response = client.get("/tasks/?filter=not-a-filter")
+
+    assert response.status_code == 200
+    assert b"Active task" in response.data

@@ -1,65 +1,202 @@
 {% extends "layouts/app_shell.html" %}
 {% block title %}Tasks{% endblock %}
+
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/tasks.css') }}">
+{% endblock %}
+
 {% block content %}
+<div class="tasks-page">
 
-<header style="display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-5);">
-  <h1 style="font-size: var(--fs-2xl); margin: 0;">Tasks</h1>
-  <a class="btn btn--primary" href="{{ url_for('tasks.new') }}">+ Add task</a>
-</header>
+  <header class="tasks-header">
+    <div class="tasks-header__copy">
+      <span class="tasks-eyebrow">YOUR WORKSPACE</span>
+      <h1 class="tasks-header__title">Tasks</h1>
+      <p class="tasks-header__subtitle">Stay organised and keep your academic goals moving.</p>
+    </div>
 
-{% if not tasks %}
-  <section class="card card--pad-lg" style="text-align: center;">
-    <p class="muted" style="margin: 0 0 var(--sp-3);">
-      You haven't added any tasks yet.
-    </p>
-    <a class="btn btn--primary" href="{{ url_for('tasks.new') }}">
-      Add your first task
+    <a class="btn btn--primary tasks-add-button" href="{{ url_for('tasks.new') }}">
+      <span aria-hidden="true">+</span>
+      Add task
     </a>
-  </section>
-{% else %}
-  <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-2);">
-    {% for task in tasks %}
-      <li class="card">
-        <div style="display: flex; align-items: center; gap: var(--sp-3);">
-          <div class="grow">
-            <div style="font-weight: 600;{% if task.completed_at %} text-decoration: line-through; color: var(--color-text-3);{% endif %}">
-              {{ task.title }}
-            </div>
-            <div style="display: flex; align-items: center; gap: var(--sp-2); margin-top: 4px; font-size: var(--fs-xs); color: var(--color-text-2);">
-              <span class="pill pill--{{ 'red' if task.priority == 'high' else 'amber' if task.priority == 'medium' else 'neutral' }}">
-                {{ task.priority }}
-              </span>
-              {% if task.due_at %}
-                <span>Due {{ task.due_at.strftime('%Y-%m-%d') }}</span>
-              {% endif %}
-              {% if task.completed_at %}
-                <span>Completed {{ task.completed_at.strftime('%Y-%m-%d') }}</span>
-              {% endif %}
-            </div>
-          </div>
-          <div style="display: flex; gap: var(--sp-1); flex-wrap: wrap;">
-            {% if task.completed_at %}
-              <form method="post" action="{{ url_for('tasks.uncomplete', task_id=task.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn--ghost btn--sm">Reopen</button>
-              </form>
-            {% else %}
-              <form method="post" action="{{ url_for('tasks.complete', task_id=task.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn--ghost btn--sm">Complete</button>
-              </form>
-            {% endif %}
-            <a class="btn btn--ghost btn--sm" href="{{ url_for('tasks.edit', task_id=task.id) }}">Edit</a>
-            <form method="post" action="{{ url_for('tasks.delete', task_id=task.id) }}"
-                  data-confirm="Delete this task? This cannot be undone.">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn--ghost btn--sm" style="color: var(--color-danger);">Delete</button>
-            </form>
-          </div>
-        </div>
-      </li>
-    {% endfor %}
-  </ul>
-{% endif %}
+  </header>
 
+  <section class="tasks-summary" aria-label="Task overview">
+    <article class="tasks-stat">
+      <span class="tasks-stat__label">Active tasks</span>
+      <strong class="tasks-stat__value">{{ summary.active }}</strong>
+      <span class="tasks-stat__hint">Still to do</span>
+    </article>
+
+    <article class="tasks-stat tasks-stat--today">
+      <span class="tasks-stat__label">Due today</span>
+      <strong class="tasks-stat__value">{{ summary.today }}</strong>
+      <span class="tasks-stat__hint">Your daily focus</span>
+    </article>
+
+    <article class="tasks-stat tasks-stat--overdue">
+      <span class="tasks-stat__label">Overdue</span>
+      <strong class="tasks-stat__value">{{ summary.overdue }}</strong>
+      <span class="tasks-stat__hint">Needs attention</span>
+    </article>
+
+    <article class="tasks-stat tasks-stat--completed">
+      <span class="tasks-stat__label">Completed</span>
+      <strong class="tasks-stat__value">{{ summary.completed }}</strong>
+      <span class="tasks-stat__hint">Already finished</span>
+    </article>
+  </section>
+
+  <nav class="tasks-filters" aria-label="Filter tasks">
+    <a
+      class="tasks-filter {% if selected_filter == 'all' %}is-active{% endif %}"
+      href="{{ url_for('tasks.index', filter='all') }}"
+      {% if selected_filter == 'all' %}aria-current="page"{% endif %}
+    >
+      All active <span>{{ summary.active }}</span>
+    </a>
+
+    <a
+      class="tasks-filter {% if selected_filter == 'today' %}is-active{% endif %}"
+      href="{{ url_for('tasks.index', filter='today') }}"
+      {% if selected_filter == 'today' %}aria-current="page"{% endif %}
+    >
+      Today <span>{{ summary.today }}</span>
+    </a>
+
+    <a
+      class="tasks-filter {% if selected_filter == 'upcoming' %}is-active{% endif %}"
+      href="{{ url_for('tasks.index', filter='upcoming') }}"
+      {% if selected_filter == 'upcoming' %}aria-current="page"{% endif %}
+    >
+      Upcoming
+    </a>
+
+    <a
+      class="tasks-filter {% if selected_filter == 'overdue' %}is-active{% endif %}"
+      href="{{ url_for('tasks.index', filter='overdue') }}"
+      {% if selected_filter == 'overdue' %}aria-current="page"{% endif %}
+    >
+      Overdue <span>{{ summary.overdue }}</span>
+    </a>
+
+    <a
+      class="tasks-filter {% if selected_filter == 'completed' %}is-active{% endif %}"
+      href="{{ url_for('tasks.index', filter='completed') }}"
+      {% if selected_filter == 'completed' %}aria-current="page"{% endif %}
+    >
+      Completed <span>{{ summary.completed }}</span>
+    </a>
+  </nav>
+
+  {% if tasks %}
+    <section class="tasks-list-section" aria-label="Your tasks">
+      <div class="tasks-list-heading">
+        <h2>
+          {% if selected_filter == 'today' %}Today's tasks
+          {% elif selected_filter == 'upcoming' %}Upcoming tasks
+          {% elif selected_filter == 'overdue' %}Overdue tasks
+          {% elif selected_filter == 'completed' %}Completed tasks
+          {% else %}All active tasks{% endif %}
+        </h2>
+        <span>{{ tasks|length }} {{ 'task' if tasks|length == 1 else 'tasks' }}</span>
+      </div>
+
+      <ul class="tasks-list">
+        {% for task in tasks %}
+          <li class="tasks-item {% if task.completed_at %}is-completed{% endif %}">
+            <div class="tasks-item__main">
+              <div class="tasks-item__topline">
+                <h3 class="tasks-item__title">{{ task.title }}</h3>
+                <span class="tasks-priority tasks-priority--{{ task.priority }}">
+                  {{ task.priority|capitalize }} priority
+                </span>
+              </div>
+
+              {% if task.description %}
+                <p class="tasks-item__description">{{ task.description }}</p>
+              {% endif %}
+
+              <div class="tasks-item__meta">
+                {% if task.completed_at %}
+                  <span class="tasks-status tasks-status--completed">
+                    Completed {{ task.completed_at.strftime('%b %d, %Y') }}
+                  </span>
+                {% elif task.due_at %}
+                  {% if task.due_at < today %}
+                    <span class="tasks-status tasks-status--overdue">
+                      Overdue: {{ task.due_at.strftime('%b %d, %Y') }}
+                    </span>
+                  {% elif task.due_at == today %}
+                    <span class="tasks-status tasks-status--today">
+                      Due today
+                    </span>
+                  {% else %}
+                    <span class="tasks-status">
+                      Due {{ task.due_at.strftime('%b %d, %Y') }}
+                    </span>
+                  {% endif %}
+                {% else %}
+                  <span class="tasks-status">No due date</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="tasks-item__actions">
+              {% if task.completed_at %}
+                <form method="post" action="{{ url_for('tasks.uncomplete', task_id=task.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn--ghost btn--sm">Reopen</button>
+                </form>
+              {% else %}
+                <form method="post" action="{{ url_for('tasks.complete', task_id=task.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn--ghost btn--sm">Complete</button>
+                </form>
+              {% endif %}
+
+              <a class="btn btn--ghost btn--sm" href="{{ url_for('tasks.edit', task_id=task.id) }}">
+                Edit
+              </a>
+
+              <form
+                method="post"
+                action="{{ url_for('tasks.delete', task_id=task.id) }}"
+                data-confirm="Delete this task? This cannot be undone."
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn--ghost btn--sm tasks-delete-button">
+                  Delete
+                </button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+  {% elif selected_filter == 'all' and summary.active == 0 and summary.completed == 0 %}
+    <section class="tasks-empty">
+      <div class="tasks-empty__icon" aria-hidden="true">+</div>
+      <h2>Your task list starts here</h2>
+      <p>Add assignments, deadlines, study sessions, and personal reminders. Keep everything organised in one place.</p>
+      <a class="btn btn--primary" href="{{ url_for('tasks.new') }}">Create your first task</a>
+    </section>
+
+  {% else %}
+    <section class="tasks-empty tasks-empty--filtered">
+      <h2>Nothing here right now</h2>
+      <p>
+        {% if selected_filter == 'today' %}You have no tasks due today.
+        {% elif selected_filter == 'upcoming' %}You have no upcoming tasks.
+        {% elif selected_filter == 'overdue' %}You have no overdue tasks. Nice work.
+        {% elif selected_filter == 'completed' %}You haven't completed any tasks yet.
+        {% else %}You have no active tasks. Check your completed tasks or add a new one.{% endif %}
+      </p>
+      <a class="btn btn--primary" href="{{ url_for('tasks.new') }}">Add a task</a>
+    </section>
+  {% endif %}
+
+</div>
 {% endblock %}
