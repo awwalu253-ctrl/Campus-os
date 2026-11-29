@@ -6,7 +6,6 @@ Flask request-dependent code and no route decorators.
 """
 from datetime import date, datetime, timedelta, timezone
 
-from flask import url_for
 
 from app.extensions import db
 from app.notifications import services as notifications
@@ -89,7 +88,7 @@ def send_task_reminders() -> dict:
                 f"Your task '{task.title}' is due on "
                 f"{task.due_at.strftime('%A, %B %d')}."
             ),
-            action_url=url_for("tasks.edit", task_id=task.id),
+            action_url=f"/tasks/{task.id}/edit",
             related_entity_type="task",
             related_entity_id=task.id,
             dedupe_key=dedupe_key,

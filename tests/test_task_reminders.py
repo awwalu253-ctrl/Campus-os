@@ -66,7 +66,9 @@ def _notification_count(user_id):
 def test_reminder_creates_notification_for_due_today(app):
     with app.app_context():
         uid = _make_user()
-        _make_task(user_id=uid, title="Due today", due_at=_today())
+        task_id = _make_task(
+            user_id=uid, title="Due today", due_at=_today(),
+        )
 
         result = send_task_reminders()
         assert result["sent"] == 1
@@ -79,6 +81,7 @@ def test_reminder_creates_notification_for_due_today(app):
         assert n.title == "Task due soon: Due today"
         assert "Due today" in n.body
         assert "due on" in n.body
+        assert n.action_url == f"/tasks/{task_id}/edit"
 
 
 # ── 2. Task due tomorrow → notified ───────────────────────
