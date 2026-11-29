@@ -21,13 +21,15 @@ def run_job(job: str) -> dict:
         try:
             if job == "pulse":
                 from app.pulse.services import sweep_expired
-
                 result = sweep_expired()
 
             elif job == "reminders":
                 from app.tasks.services import send_task_reminders
-
                 result = send_task_reminders()
+
+            elif job == "deadline-reminders":
+                from app.tasks.services import send_timed_task_reminders
+                result = send_timed_task_reminders()
 
             else:
                 raise ValueError(f"Unsupported scheduled job: {job}")
@@ -50,7 +52,7 @@ def main(argv=None) -> int:
     )
     parser.add_argument(
         "job",
-        choices=("pulse", "reminders"),
+        choices=("pulse", "reminders", "deadline-reminders"),
         help="The scheduled job to execute.",
     )
     args = parser.parse_args(argv)

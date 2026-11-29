@@ -109,6 +109,9 @@ def new():
             title=form.title.data.strip(),
             description=(form.description.data or "").strip() or None,
             due_at=form.due_at.data,
+            due_time=form.due_time.data if form.due_at.data else None,
+            reminder_minutes=form.reminder_minutes.data,
+            category=form.category.data,
             priority=form.priority.data,
         )
         db.session.add(task)
@@ -137,6 +140,9 @@ def edit(task_id):
         task.title = form.title.data.strip()
         task.description = (form.description.data or "").strip() or None
         task.due_at = form.due_at.data
+        task.due_time = form.due_time.data if form.due_at.data else None
+        task.reminder_minutes = form.reminder_minutes.data
+        task.category = form.category.data
         task.priority = form.priority.data
         db.session.commit()
         flash("Task updated.", "success")

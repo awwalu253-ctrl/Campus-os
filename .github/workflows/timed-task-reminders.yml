@@ -1,0 +1,41 @@
+﻿name: Campus OS - Timed Task Reminders
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+      timezone: "Africa/Lagos"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campus-os-timed-task-reminders
+  cancel-in-progress: false
+
+jobs:
+  send-timed-task-reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Send timed task reminders
+        env:
+          DATABASE_URL: ${{ secrets.CAMPUS_OS_DATABASE_URL }}
+          SECRET_KEY: ${{ secrets.CAMPUS_OS_SECRET_KEY }}
+          PUSH_ENABLED: "true"
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: python -m scripts.run_scheduled_work deadline-reminders
