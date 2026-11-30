@@ -1,8 +1,8 @@
-﻿name: Campus OS - Timed Task Reminders
+name: Campus OS - Timed Task Reminders
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "3-58/5 * * * *"
       timezone: "Africa/Lagos"
   workflow_dispatch:
 
