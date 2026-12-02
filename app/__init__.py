@@ -89,6 +89,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.notifications.routes import page_bp as notifications_page_bp
     from app.events.routes import bp as events_bp
     from app.events.admin_routes import admin_bp as event_admin_bp
+    from app.internal_routes import bp as internal_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
@@ -103,6 +104,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(notifications_page_bp)
     app.register_blueprint(events_bp)
     app.register_blueprint(event_admin_bp)
+    app.register_blueprint(internal_bp)
 
     # ── Error handlers ──────────────────────────────────
     from app.core import errors
