@@ -144,3 +144,18 @@ def test_timed_reminder_catches_up_inside_delivery_window(app):
 
         assert result["sent"] == 1
         assert _count(uid) == 1
+
+
+def test_timed_reminder_skips_task_after_deadline(app):
+    with app.app_context():
+        uid = _user()
+        now = datetime.now(LAGOS).replace(second=0, microsecond=0)
+        deadline = now - timedelta(minutes=1)
+        _task(uid, deadline=deadline, reminder_minutes=5)
+
+        result = send_timed_task_reminders(now=now)
+
+        assert result["sent"] == 0
+        assert result["candidates"] == 0
+        assert _count(uid) == 0
+

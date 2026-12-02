@@ -118,6 +118,10 @@ def send_timed_task_reminders(
             task.due_time,
             tzinfo=TASK_TIMEZONE,
         )
+        # Never send a reminder after its task deadline has passed.
+        if deadline <= now:
+            continue
+
         reminder_at = deadline - timedelta(minutes=task.reminder_minutes)
 
         # Only send during the catch-up window after the reminder time.
