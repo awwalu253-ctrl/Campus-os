@@ -1,5 +1,20 @@
-def test_register_and_login(client):
-    r = client.post("/auth/register", data={
+
+def test_register_and_login(client, app, monkeypatch):
+    from urllib.parse import urlparse
+    from app.auth import services
+    from app.extensions import db
+
+    captured = {}
+    app.config["PUBLIC_BASE_URL"] = "https://campus-os-4alh.onrender.com"
+
+    def fake_send(recipient, verify_url):
+        captured["recipient"] = recipient
+        captured["url"] = verify_url
+        return "test-email-id"
+
+    monkeypatch.setattr("app.auth.routes.send_verification_email", fake_send)
+
+    response = client.post("/auth/register", data={
         "display_name": "Awwalu Test",
         "email": "awwalu@example.com",
         "phone": "",
@@ -7,15 +22,42 @@ def test_register_and_login(client):
         "confirm": "supersecret123",
         "accept_terms": "y",
     }, follow_redirects=False)
-    assert r.status_code in (302, 303)
-    assert "/onboarding" in r.headers["Location"]
 
-    client.post("/auth/logout", follow_redirects=True)
-    r = client.post("/auth/login", data={
+    assert response.status_code in (302, 303)
+    assert response.headers["Location"].endswith("/auth/login")
+    assert captured["recipient"] == "awwalu@example.com"
+
+    with app.app_context():
+        user = services.User.query.filter_by(email="awwalu@example.com").one()
+        assert user.email_verified_at is None
+        assert user.email_verification_nonce is not None
+        user_id = user.id
+
+    response = client.post("/auth/login", data={
         "email": "awwalu@example.com",
         "password": "supersecret123",
     }, follow_redirects=False)
-    assert r.status_code in (302, 303)
+    assert response.status_code == 200
+
+    verify_path = urlparse(captured["url"]).path
+    response = client.get(verify_path, follow_redirects=False)
+    assert response.status_code == 200
+
+    response = client.post(verify_path, data={}, follow_redirects=False)
+    assert response.status_code in (302, 303)
+    assert response.headers["Location"].endswith("/auth/login")
+
+    with app.app_context():
+        user = db.session.get(services.User, user_id)
+        assert user.email_verified_at is not None
+        assert user.email_verification_nonce is None
+
+    response = client.post("/auth/login", data={
+        "email": "awwalu@example.com",
+        "password": "supersecret123",
+    }, follow_redirects=False)
+    assert response.status_code in (302, 303)
+    assert "/onboarding" in response.headers["Location"]
 
 
 def test_login_wrong_password(client):
@@ -336,43 +378,42 @@ def test_password_change_revokes_all_login_sessions(app):
         assert load_user(second_token) is None
 
 
+
 def test_logout_revokes_database_login_session(client, app):
+    from app.auth import services
     from app.extensions import db
     from app.models import UserSession
 
-    response = client.post("/auth/register", data={
-        "display_name": "Logout Test",
-        "email": "logout-test@example.com",
-        "phone": "",
-        "password": "supersecret123",
-        "confirm": "supersecret123",
-        "accept_terms": "y",
-    }, follow_redirects=False)
+    with app.app_context():
+        user = services.create_user(
+            email="logout-test@example.com",
+            password="supersecret123",
+            display_name="Logout Test",
+        )
+        db.session.commit()
+        user_id = user.id
 
+    response = client.post("/auth/login", data={
+        "email": "logout-test@example.com",
+        "password": "supersecret123",
+    }, follow_redirects=False)
     assert response.status_code in (302, 303)
 
     with app.app_context():
         login_session = UserSession.query.filter_by(
-            user_id=db.session.query(UserSession.user_id).filter(
-                UserSession.revoked_at.is_(None)
-            ).scalar(),
+            user_id=user_id,
             revoked_at=None,
-        ).first()
+        ).one()
+        session_id = login_session.id
 
-        assert login_session is not None
-
-    logout_response = client.post("/auth/logout", follow_redirects=False)
-    assert logout_response.status_code in (302, 303)
+    response = client.post("/auth/logout", follow_redirects=False)
+    assert response.status_code in (302, 303)
 
     with app.app_context():
-        assert UserSession.query.filter_by(
-            id=login_session.id,
-            revoked_at=None,
-        ).first() is None
-
-        revoked_session = db.session.get(UserSession, login_session.id)
+        revoked_session = db.session.get(UserSession, session_id)
         assert revoked_session is not None
         assert revoked_session.revoked_at is not None
+
 
 def test_forgot_password_sends_email_with_configured_public_url(
     client, app, monkeypatch

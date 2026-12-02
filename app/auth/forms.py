@@ -63,6 +63,18 @@ class ForgotForm(FlaskForm):
     submit = SubmitField("Continue")
 
 
+class VerifyEmailForm(FlaskForm):
+    submit = SubmitField("Confirm email address")
+
+
+class ResendVerificationForm(FlaskForm):
+    email = StringField(
+        "Email",
+        validators=[DataRequired(), Email(), Length(max=255)],
+    )
+    submit = SubmitField("Resend verification email")
+
+
 class ResetForm(FlaskForm):
     password = PasswordField(
         "New password",

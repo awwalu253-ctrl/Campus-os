@@ -6,13 +6,26 @@ from flask import (
 from flask_login import login_user, logout_user, login_required, current_user
 
 from app.extensions import db, limiter
-from app.auth.forms import RegisterForm, LoginForm, ResetForm, ForgotForm
-from app.auth.email import send_password_reset_email
+from app.auth.forms import (RegisterForm, LoginForm, ResetForm, ForgotForm, ResendVerificationForm, VerifyEmailForm)
+from app.auth.email import send_password_reset_email, send_verification_email
 from resend.exceptions import ResendError
 from app.auth import services
 from app.core.audit import log
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+def _verification_url(token: str) -> str:
+    public_url = current_app.config.get("PUBLIC_BASE_URL", "").rstrip("/")
+    is_local = public_url.startswith((
+        "http://127.0.0.1:5000",
+        "http://localhost:5000",
+    ))
+
+    if not public_url.startswith("https://") and not is_local:
+        raise RuntimeError("PUBLIC_BASE_URL is not configured.")
+
+    return f"{public_url}{url_for('auth.verify_email', token=token)}"
+
 
 
 def _safe_next(target: str | None) -> str | None:
@@ -54,24 +67,36 @@ def register():
                     password=form.password.data,
                     display_name=form.display_name.data,
                     phone=phone,
+                    email_verified=False,
                 )
                 log(user.id, "user.register", "user", user.id)
-                token = services.create_login_session(
-                    user, request.remote_addr, request.user_agent.string
-                )
-                session.clear()
-                session.permanent = False
-                session["campus_os_session_token"] = token
-                if not login_user(user):
-                    raise RuntimeError("New account could not be logged in.")
+                token = services.issue_email_verification_token(user)
                 db.session.commit()
             except Exception:
                 db.session.rollback()
-                session.clear()
                 current_app.logger.exception("Registration failed")
-                flash("Something went wrong creating your account. Please try again.", "error")
+                flash(
+                    "Something went wrong creating your account. Please try again.",
+                    "error",
+                )
             else:
-                return redirect(url_for("universities.onboarding"))
+                try:
+                    send_verification_email(
+                        user.email,
+                        _verification_url(token),
+                    )
+                except Exception:
+                    current_app.logger.exception(
+                        "Registration verification email delivery failed."
+                    )
+
+                flash(
+                    "Your account has been created. Check your email for a "
+                    "verification link before signing in. If it doesn't arrive, "
+                    "you can request another link.",
+                    "info",
+                )
+                return redirect(url_for("auth.login"))
 
     return render_template("pages/auth/register.html", form=form)
 
@@ -87,6 +112,12 @@ def login():
         user = services.authenticate(form.email.data, form.password.data)
         if not user:
             flash("Invalid email or password.", "error")
+        elif user.email_verified_at is None:
+            flash(
+                "Please verify your email before signing in. "
+                "You can request a new verification link below.",
+                "warning",
+            )
         else:
             try:
                 token = services.create_login_session(
@@ -111,7 +142,6 @@ def login():
             if nxt:
                 return redirect(nxt)
 
-            # Admins and moderators skip the student onboarding flow.
             if user.role in ("platform_admin", "campus_admin", "moderator"):
                 return redirect(url_for("admin.dashboard"))
 
@@ -121,6 +151,82 @@ def login():
             return redirect(url_for("web.home"))
 
     return render_template("pages/auth/login.html", form=form)
+
+
+@bp.route("/verify/<token>", methods=["GET", "POST"])
+@limiter.limit("10 per hour", methods=["POST"])
+def verify_email(token):
+    form = VerifyEmailForm()
+    user = services.validate_email_verification_token(token)
+
+    if user is None:
+        flash(
+            "That verification link is invalid, expired, or already used. "
+            "You can request a new one.",
+            "error",
+        )
+        return redirect(url_for("auth.resend_verification"))
+
+    if form.validate_on_submit():
+        user = services.consume_email_verification_token(token)
+        if user is None:
+            db.session.rollback()
+            flash(
+                "That verification link is invalid, expired, or already used.",
+                "error",
+            )
+            return redirect(url_for("auth.resend_verification"))
+
+        db.session.commit()
+        flash("Your email has been verified. You can now sign in.", "success")
+        return redirect(url_for("auth.login"))
+
+    return render_template(
+        "pages/auth/verify_email.html",
+        form=form,
+        email=user.email,
+    )
+
+
+@bp.route("/resend-verification", methods=["GET", "POST"])
+@limiter.limit("5 per hour", methods=["POST"])
+def resend_verification():
+    form = ResendVerificationForm()
+
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = services.User.query.filter_by(email=email).first()
+
+        if (
+            user
+            and not user.is_deleted
+            and user.status == "active"
+            and user.email_verified_at is None
+        ):
+            try:
+                token = services.issue_email_verification_token(user)
+                db.session.commit()
+                send_verification_email(
+                    user.email,
+                    _verification_url(token),
+                )
+            except Exception:
+                db.session.rollback()
+                current_app.logger.exception(
+                    "Verification email resend failed."
+                )
+
+        flash(
+            "If an active unverified account exists for that email, "
+            "a new verification link will be sent.",
+            "info",
+        )
+        return redirect(url_for("auth.resend_verification"))
+
+    return render_template(
+        "pages/auth/resend_verification.html",
+        form=form,
+    )
 
 
 @bp.post("/logout")

@@ -1,0 +1,35 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Resend verification email{% endblock %}
+{% block content %}
+<h1>Verify your email</h1>
+<p class="muted">
+  Enter the email address you used to register. If an active unverified
+  account exists, we'll send a new verification link.
+</p>
+
+<form method="post" novalidate class="form">
+  {{ form.hidden_tag() }}
+
+  <label class="form__field">
+    <span>{{ form.email.label.text }}</span>
+    {{ form.email(
+        autocomplete="email",
+        inputmode="email",
+        autocapitalize="none",
+        spellcheck="false",
+        placeholder="you@example.com"
+    ) }}
+    {% for e in form.email.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
+  </label>
+
+  {{ form.submit(class="btn btn--primary btn--block btn--lg") }}
+</form>
+
+<p class="muted" style="margin-top: var(--sp-5); text-align: center; font-size: var(--fs-sm);">
+  <a href="{{ url_for('auth.login') }}" style="font-weight: 600;">
+    Back to sign in
+  </a>
+</p>
+{% endblock %}

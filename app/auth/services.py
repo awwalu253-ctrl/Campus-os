@@ -14,7 +14,14 @@ def _serializer():
     return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="campus-os-auth")
 
 
-def create_user(*, email: str, password: str, display_name: str, phone: str | None = None) -> User:
+def _email_verification_serializer():
+    return URLSafeTimedSerializer(
+        current_app.config["SECRET_KEY"],
+        salt="campus-os-email-verification",
+    )
+
+
+def create_user(*, email: str, password: str, display_name: str, phone: str | None = None, email_verified: bool = True,) -> User:
     email = email.strip().lower()
     user = User(
         email=email,
@@ -23,6 +30,9 @@ def create_user(*, email: str, password: str, display_name: str, phone: str | No
         password_hash=hash_password(password),
         role="student",
         status="active",
+        email_verified_at=(
+            datetime.now(timezone.utc) if email_verified else None
+        ),
     )
     user.trust = TrustScore()
     db.session.add(user)
@@ -185,3 +195,107 @@ def revoke_all_login_sessions(user):
 
 def set_password(user: User, new_password: str) -> None:
     user.password_hash = hash_password(new_password)
+
+
+
+def issue_email_verification_token(user: User) -> str:
+    """Issue a new verification token and invalidate any previous token."""
+    nonce = secrets.token_hex(32)
+    user.email_verification_nonce = nonce
+
+    email_fingerprint = hashlib.sha256(
+        user.email.strip().lower().encode("utf-8")
+    ).hexdigest()
+
+    return _email_verification_serializer().dumps({
+        "uid": user.id,
+        "email": email_fingerprint,
+        "nonce": nonce,
+    })
+
+
+def _get_email_verification_user(
+    token: str,
+    max_age: int = 86400,
+) -> User | None:
+    """Validate a verification token without consuming it."""
+    try:
+        payload = _email_verification_serializer().loads(
+            token,
+            max_age=max_age,
+        )
+    except (BadSignature, SignatureExpired, TypeError):
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+
+    user = User.query.filter_by(id=payload.get("uid")).first()
+    if (
+        user is None
+        or user.is_deleted
+        or user.status != "active"
+        or user.email_verified_at is not None
+        or not user.email_verification_nonce
+    ):
+        return None
+
+    expected_email = hashlib.sha256(
+        user.email.strip().lower().encode("utf-8")
+    ).hexdigest()
+
+    supplied_email = payload.get("email", "")
+    supplied_nonce = payload.get("nonce", "")
+
+    if not isinstance(supplied_email, str) or not secrets.compare_digest(
+        expected_email, supplied_email
+    ):
+        return None
+
+    if not isinstance(supplied_nonce, str) or not secrets.compare_digest(
+        user.email_verification_nonce, supplied_nonce
+    ):
+        return None
+
+    return user
+
+
+def validate_email_verification_token(
+    token: str,
+    max_age: int = 86400,
+) -> User | None:
+    """Check a verification token without consuming it."""
+    return _get_email_verification_user(token, max_age=max_age)
+
+
+def consume_email_verification_token(
+    token: str,
+    max_age: int = 86400,
+) -> User | None:
+    """Atomically verify an email address. A token can succeed only once."""
+    user = _get_email_verification_user(token, max_age=max_age)
+    if user is None:
+        return None
+
+    supplied_nonce = user.email_verification_nonce
+    now = datetime.now(timezone.utc)
+
+    updated = User.query.filter(
+        User.id == user.id,
+        User.email_verification_nonce == supplied_nonce,
+        User.email_verified_at.is_(None),
+        User.status == "active",
+        User.deleted_at.is_(None),
+    ).update(
+        {
+            User.email_verified_at: now,
+            User.email_verification_nonce: None,
+        },
+        synchronize_session=False,
+    )
+
+    if updated != 1:
+        return None
+
+    db.session.expire_all()
+    return User.query.filter_by(id=user.id).first()

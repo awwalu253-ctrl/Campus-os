@@ -1,0 +1,20 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Verify your email{% endblock %}
+{% block content %}
+<h1>Confirm your email</h1>
+<p class="muted">
+  Confirm that <strong>{{ email }}</strong> belongs to you.
+  Once verified, you can sign in to Campus OS.
+</p>
+
+<form method="post" class="form">
+  {{ form.hidden_tag() }}
+  {{ form.submit(class="btn btn--primary btn--block btn--lg") }}
+</form>
+
+<p class="muted" style="margin-top: var(--sp-5); text-align: center; font-size: var(--fs-sm);">
+  <a href="{{ url_for('auth.resend_verification') }}" style="font-weight: 600;">
+    Request a new verification link
+  </a>
+</p>
+{% endblock %}
