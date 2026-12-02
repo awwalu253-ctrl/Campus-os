@@ -1,8 +1,8 @@
-{% extends "layouts/auth.html" %}
+﻿{% extends "layouts/auth.html" %}
 {% block title %}Create account{% endblock %}
 {% block content %}
 <h1>Create your account</h1>
-<p class="muted">Takes less than a minute. You can complete your profile after.</p>
+<p class="muted">Join Campus OS and make your campus experience easier.</p>
 
 <form method="post" novalidate class="form">
   {{ form.hidden_tag() }}
@@ -15,28 +15,39 @@
 
   <label class="form__field">
     <span>{{ form.email.label.text }}</span>
-    {{ form.email(autocomplete="email", inputmode="email", placeholder="you@example.com") }}
+    {{ form.email(autocomplete="email", inputmode="email", autocapitalize="none", spellcheck="false", placeholder="you@example.com") }}
     {% for e in form.email.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
   </label>
 
   <label class="form__field">
     <span>{{ form.phone.label.text }}</span>
     {{ form.phone(autocomplete="tel", inputmode="tel", placeholder="+234 800 000 0000") }}
-    <small class="form__hint">Optional. Only if you want updates via SMS.</small>
+    <small class="form__hint">Optional.</small>
     {% for e in form.phone.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
   </label>
 
-  <label class="form__field">
-    <span>{{ form.password.label.text }}</span>
-    {{ form.password(autocomplete="new-password", placeholder="At least 8 characters") }}
+  <div class="form__field">
+    <label for="register-password">Password</label>
+    <div class="auth-password">
+      {{ form.password(id="register-password", autocomplete="new-password", placeholder="Create a password") }}
+      <button class="auth-password__toggle" type="button" data-password-toggle data-target="register-password" aria-controls="register-password" aria-pressed="false">Show</button>
+    </div>
+    <small class="form__hint">Use at least 10 characters. A longer, unique passphrase is better.</small>
+    <div class="auth-strength" data-password-strength data-target="register-password" aria-live="polite">
+      <div class="auth-strength__track"><span data-strength-bar></span></div>
+      <small data-strength-label>Enter a password to check its strength.</small>
+    </div>
     {% for e in form.password.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
-  </label>
+  </div>
 
-  <label class="form__field">
-    <span>{{ form.confirm.label.text }}</span>
-    {{ form.confirm(autocomplete="new-password", placeholder="Type it again") }}
+  <div class="form__field">
+    <label for="register-confirm">Confirm password</label>
+    <div class="auth-password">
+      {{ form.confirm(id="register-confirm", autocomplete="new-password", placeholder="Enter your password again") }}
+      <button class="auth-password__toggle" type="button" data-password-toggle data-target="register-confirm" aria-controls="register-confirm" aria-pressed="false">Show</button>
+    </div>
     {% for e in form.confirm.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
-  </label>
+  </div>
 
   <label class="form__check">
     {{ form.accept_terms() }}
@@ -51,4 +62,8 @@
   Already have an account?
   <a href="{{ url_for('auth.login') }}" style="font-weight: 600;">Sign in</a>
 </p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth-accessibility.js') }}" defer></script>
 {% endblock %}

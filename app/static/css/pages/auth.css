@@ -37,3 +37,60 @@
   letter-spacing: -0.02em;
 }
 .auth-card > p.muted { margin-bottom: var(--sp-5); }
+/* Password visibility and strength feedback */
+.auth-password {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-password input {
+  width: 100%;
+  padding-right: 4.5rem;
+}
+
+.auth-password__toggle {
+  position: absolute;
+  right: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.4rem;
+}
+
+.auth-password__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.auth-strength {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.auth-strength__track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.auth-strength__track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.auth-strength small {
+  color: var(--color-text-2);
+  font-size: var(--fs-xs);
+}

@@ -5,7 +5,7 @@ import logging
 from flask import Flask, jsonify, request, redirect, url_for, flash
 from sqlalchemy import text
 
-from app.config import get_config
+from app.config import get_config, ProductionConfig
 from app.extensions import db, migrate, login_manager, csrf, limiter
 
 
@@ -15,6 +15,18 @@ def create_app(config_name: str | None = None) -> Flask:
     # ── Config ──────────────────────────────────────────
     cfg = get_config(config_name)
     app.config.from_object(cfg)
+
+    # Never allow production to start with the development signing key.
+    if cfg is ProductionConfig:
+        secret_key = app.config.get("SECRET_KEY")
+        if (
+            not isinstance(secret_key, str)
+            or not secret_key.strip()
+            or secret_key.strip() == "dev-only-not-for-production"
+        ):
+            raise RuntimeError(
+                "Production requires a non-default SECRET_KEY environment variable."
+            )
 
     # ── Logging ─────────────────────────────────────────
     if app.config.get("ENV") == "production":
@@ -50,6 +62,7 @@ def create_app(config_name: str | None = None) -> Flask:
     csrf.init_app(app)
     limiter.init_app(app)
     login_manager.init_app(app)
+    login_manager.id_attribute = "get_auth_session_id"
     login_manager.login_view = "auth.login"
     login_manager.login_message_category = "info"
 
@@ -68,6 +81,7 @@ def create_app(config_name: str | None = None) -> Flask:
     # import feature models — doing so causes a circular import when a
     # feature module is loaded standalone (e.g. by a test).
     from app import models  # noqa: F401
+    from app import users as _users  # noqa: F401
     from app.pulse import models as _pulse_models  # noqa: F401
     from app.maps import models as _maps_models  # noqa: F401
     from app.notifications import models as _notifications_models  # noqa: F401

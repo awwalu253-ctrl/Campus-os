@@ -37,6 +37,8 @@ class BaseConfig:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)
     PERMANENT_SESSION_LIFETIME = timedelta(days=30)
+    REMEMBER_COOKIE_DURATION = timedelta(days=30)
+    AUTH_SESSION_LIFETIME = timedelta(days=30)
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
     REMEMBER_COOKIE_SAMESITE = "Lax"
@@ -112,6 +114,13 @@ class BaseConfig:
     PUSH_ENABLED = _bool("PUSH_ENABLED", True)
     PUSH_TIMEOUT_SECONDS = _int("PUSH_TIMEOUT_SECONDS", 5)
     PUSH_MAX_PER_REQUEST = _int("PUSH_MAX_PER_REQUEST", 50)
+
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+    MAIL_FROM = os.getenv(
+        "MAIL_FROM",
+        "Campus OS <onboarding@resend.dev>",
+    ).strip()
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 
 
 class DevelopmentConfig(BaseConfig):

@@ -1,24 +1,34 @@
-{% extends "layouts/auth.html" %}
+﻿{% extends "layouts/auth.html" %}
 {% block title %}Set new password{% endblock %}
 {% block content %}
 <h1>Set a new password</h1>
-<p class="muted">Choose something strong that you don't use anywhere else.</p>
+<p class="muted">Choose a unique password with at least 10 characters.</p>
 
 <form method="post" novalidate class="form">
   {{ form.hidden_tag() }}
 
-  <label class="form__field">
-    <span>{{ form.password.label.text }}</span>
-    {{ form.password(autocomplete="new-password", placeholder="At least 8 characters") }}
+  <div class="form__field">
+    <label for="reset-password">New password</label>
+    <div class="auth-password">
+      {{ form.password(id="reset-password", autocomplete="new-password", placeholder="Create a new password") }}
+      <button class="auth-password__toggle" type="button" data-password-toggle data-target="reset-password" aria-controls="reset-password" aria-pressed="false">Show</button>
+    </div>
     {% for e in form.password.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
-  </label>
+  </div>
 
-  <label class="form__field">
-    <span>{{ form.confirm.label.text }}</span>
-    {{ form.confirm(autocomplete="new-password", placeholder="Type it again") }}
+  <div class="form__field">
+    <label for="reset-confirm">Confirm password</label>
+    <div class="auth-password">
+      {{ form.confirm(id="reset-confirm", autocomplete="new-password", placeholder="Enter it again") }}
+      <button class="auth-password__toggle" type="button" data-password-toggle data-target="reset-confirm" aria-controls="reset-confirm" aria-pressed="false">Show</button>
+    </div>
     {% for e in form.confirm.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
-  </label>
+  </div>
 
   {{ form.submit(class="btn btn--primary btn--block btn--lg") }}
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth-accessibility.js') }}" defer></script>
 {% endblock %}

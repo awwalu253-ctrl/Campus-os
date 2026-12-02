@@ -1,4 +1,6 @@
+import uuid
 from flask_login import UserMixin
+from flask import session
 
 from app.extensions import db
 from app.models.mixins import UUIDMixin, TimestampMixin, SoftDeleteMixin
@@ -12,6 +14,11 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, UserMixin, db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     phone = db.Column(db.String(32), unique=True, nullable=True)
     password_hash = db.Column(db.String(255), nullable=False)
+    password_reset_nonce = db.Column(
+        db.String(64),
+        nullable=True,  # Temporarily nullable for the migration.
+        default=lambda: uuid.uuid4().hex,
+    )
     display_name = db.Column(db.String(80), nullable=False)
     role = db.Column(db.String(32), nullable=False, default="student")
     status = db.Column(db.String(24), nullable=False, default="active")  # active|suspended|blocked
@@ -25,6 +32,14 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, UserMixin, db.Model):
                             uselist=False, cascade="all, delete-orphan")
     sessions = db.relationship("UserSession", back_populates="user",
                                cascade="all, delete-orphan")
+
+    def get_auth_session_id(self) -> str:
+        """Return the current revocable session token for Flask-Login."""
+        try:
+            token = session.get("campus_os_session_token")
+        except RuntimeError:
+            token = None
+        return token or str(self.id)
 
     @property
     def is_active(self) -> bool:  # Flask-Login uses this
