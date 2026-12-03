@@ -94,3 +94,44 @@
   color: var(--color-text-2);
   font-size: var(--fs-xs);
 }
+
+/* Six-digit email verification input */
+.otp-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.otp-inputs .otp-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.otp-inputs .otp-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-focus);
+}
+
+@media (max-width: 360px) {
+  .otp-inputs {
+    gap: 6px;
+  }
+
+  .otp-inputs .otp-input {
+    min-height: 48px;
+    font-size: 1.2rem;
+  }
+}
