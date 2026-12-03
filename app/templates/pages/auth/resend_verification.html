@@ -4,7 +4,8 @@
 <h1>Verify your email</h1>
 <p class="muted">
   Enter the email address you used to register. If an active unverified
-  account exists, we'll send a new verification link.
+  account exists, we'll send a new six-digit verification code.
+  Codes expire after 5 minutes. You can request another code every 60 seconds.
 </p>
 
 <form method="post" novalidate class="form">
@@ -13,14 +14,14 @@
   <label class="form__field">
     <span>{{ form.email.label.text }}</span>
     {{ form.email(
-        autocomplete="email",
-        inputmode="email",
-        autocapitalize="none",
-        spellcheck="false",
-        placeholder="you@example.com"
+    autocomplete="email",
+    inputmode="email",
+    autocapitalize="none",
+    spellcheck="false",
+    placeholder="you@example.com"
     ) }}
     {% for e in form.email.errors %}
-      <small class="form__error">{{ e }}</small>
+    <small class="form__error">{{ e }}</small>
     {% endfor %}
   </label>
 

@@ -24,6 +24,15 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, UserMixin, db.Model):
     status = db.Column(db.String(24), nullable=False, default="active")  # active|suspended|blocked
     email_verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
     email_verification_nonce = db.Column(db.String(64), nullable=True)
+    email_verification_code_hash = db.Column(db.String(64), nullable=True)
+    email_verification_expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    email_verification_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    email_verification_attempts = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
     last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     # Relationships

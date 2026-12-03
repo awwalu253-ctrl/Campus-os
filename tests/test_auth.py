@@ -1,18 +1,19 @@
-
+﻿
 def test_register_and_login(client, app, monkeypatch):
-    from urllib.parse import urlparse
     from app.auth import services
     from app.extensions import db
 
     captured = {}
-    app.config["PUBLIC_BASE_URL"] = "https://campus-os-4alh.onrender.com"
 
-    def fake_send(recipient, verify_url):
+    def fake_send(recipient, code):
         captured["recipient"] = recipient
-        captured["url"] = verify_url
+        captured["code"] = code
         return "test-email-id"
 
-    monkeypatch.setattr("app.auth.routes.send_verification_email", fake_send)
+    monkeypatch.setattr(
+        "app.auth.routes.send_verification_code_email",
+        fake_send,
+    )
 
     response = client.post("/auth/register", data={
         "display_name": "Awwalu Test",
@@ -24,38 +25,68 @@ def test_register_and_login(client, app, monkeypatch):
     }, follow_redirects=False)
 
     assert response.status_code in (302, 303)
-    assert response.headers["Location"].endswith("/auth/login")
+    assert "/auth/verify-email" in response.headers["Location"]
     assert captured["recipient"] == "awwalu@example.com"
 
+    code = captured["code"]
+    assert len(code) == 6
+    assert code.isascii()
+    assert code.isdigit()
+
     with app.app_context():
-        user = services.User.query.filter_by(email="awwalu@example.com").one()
+        user = services.User.query.filter_by(
+            email="awwalu@example.com"
+        ).one()
+
         assert user.email_verified_at is None
         assert user.email_verification_nonce is not None
+        assert user.email_verification_code_hash is not None
+        assert user.email_verification_code_hash != code
+        assert user.email_verification_expires_at is not None
+        assert user.email_verification_sent_at is not None
+        assert user.email_verification_attempts == 0
         user_id = user.id
 
+    # An unverified user must not be allowed to sign in.
     response = client.post("/auth/login", data={
         "email": "awwalu@example.com",
         "password": "supersecret123",
     }, follow_redirects=False)
+
     assert response.status_code == 200
 
-    verify_path = urlparse(captured["url"]).path
-    response = client.get(verify_path, follow_redirects=False)
+    # The verification page should load.
+    response = client.get(
+        "/auth/verify-email?email=awwalu%40example.com",
+        follow_redirects=False,
+    )
     assert response.status_code == 200
 
-    response = client.post(verify_path, data={}, follow_redirects=False)
+    # Submit the actual code sent by the mocked email provider.
+    response = client.post("/auth/verify-email", data={
+        "email": "awwalu@example.com",
+        "code": code,
+    }, follow_redirects=False)
+
     assert response.status_code in (302, 303)
     assert response.headers["Location"].endswith("/auth/login")
 
     with app.app_context():
         user = db.session.get(services.User, user_id)
+
         assert user.email_verified_at is not None
         assert user.email_verification_nonce is None
+        assert user.email_verification_code_hash is None
+        assert user.email_verification_expires_at is None
+        assert user.email_verification_sent_at is None
+        assert user.email_verification_attempts == 0
 
+    # The verified user should now be able to sign in.
     response = client.post("/auth/login", data={
         "email": "awwalu@example.com",
         "password": "supersecret123",
     }, follow_redirects=False)
+
     assert response.status_code in (302, 303)
     assert "/onboarding" in response.headers["Location"]
 
@@ -680,3 +711,99 @@ def test_reset_route_get_does_not_consume_link_and_post_consumes_it(
     )
     assert replay_response.status_code in (302, 303)
     assert replay_response.headers["Location"].endswith("/auth/forgot")
+
+
+def test_email_verification_locks_after_five_wrong_attempts(app):
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        user = services.create_user(
+            email="otp-attempts@example.com",
+            password="supersecret123",
+            display_name="OTP Attempts",
+            email_verified=False,
+        )
+
+        code, cooldown = services.issue_email_verification_code(user)
+        assert code is not None
+        assert cooldown == 0
+        wrong_code = f"{(int(code) + 1) % 1_000_000:06d}"
+        db.session.commit()
+
+        for attempt in range(5):
+            assert services.verify_email_verification_code(
+                user.email, wrong_code
+            ) is False
+            db.session.commit()
+
+        db.session.refresh(user)
+        assert user.email_verification_attempts == 5
+
+        # Even the correct code must now be rejected.
+        assert services.verify_email_verification_code(
+            user.email, code
+        ) is False
+        db.session.commit()
+
+        db.session.refresh(user)
+        assert user.email_verification_attempts == 5
+        assert user.email_verified_at is None
+
+def test_email_verification_resend_cooldown_preserves_code(app):
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        user = services.create_user(
+            email="otp-cooldown@example.com",
+            password="supersecret123",
+            display_name="OTP Cooldown",
+            email_verified=False,
+        )
+
+        first_code, cooldown = services.issue_email_verification_code(user)
+        assert first_code is not None
+        assert cooldown == 0
+        db.session.commit()
+
+        original_hash = user.email_verification_code_hash
+        original_nonce = user.email_verification_nonce
+
+        second_code, remaining = services.issue_email_verification_code(user)
+
+        assert second_code is None
+        assert 1 <= remaining <= 60
+        assert user.email_verification_code_hash == original_hash
+        assert user.email_verification_nonce == original_nonce
+
+
+def test_email_verification_rejects_expired_code(app):
+    from datetime import datetime, timedelta, timezone
+
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        user = services.create_user(
+            email="otp-expired@example.com",
+            password="supersecret123",
+            display_name="OTP Expired",
+            email_verified=False,
+        )
+
+        code, _ = services.issue_email_verification_code(user)
+        assert code is not None
+
+        user.email_verification_expires_at = (
+            datetime.now(timezone.utc) - timedelta(seconds=1)
+        )
+        db.session.commit()
+
+        assert services.verify_email_verification_code(
+            user.email, code
+        ) is False
+
+        db.session.refresh(user)
+        assert user.email_verified_at is None
+        assert user.email_verification_attempts == 0

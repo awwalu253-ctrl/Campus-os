@@ -1,20 +1,50 @@
 {% extends "layouts/auth.html" %}
 {% block title %}Verify your email{% endblock %}
 {% block content %}
-<h1>Confirm your email</h1>
+<h1>Verify your email</h1>
+
 <p class="muted">
-  Confirm that <strong>{{ email }}</strong> belongs to you.
-  Once verified, you can sign in to Campus OS.
+  Enter the six-digit code sent to your email address.
+  The code expires in 5 minutes.
 </p>
 
-<form method="post" class="form">
+<form method="post" novalidate class="form">
   {{ form.hidden_tag() }}
+
+  <label class="form__field">
+    <span>{{ form.email.label.text }}</span>
+    {{ form.email(
+        autocomplete="email",
+        inputmode="email",
+        autocapitalize="none",
+        spellcheck="false",
+        placeholder="you@example.com"
+    ) }}
+    {% for e in form.email.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
+  </label>
+
+  <label class="form__field">
+    <span>{{ form.code.label.text }}</span>
+    {{ form.code(
+        inputmode="numeric",
+        autocomplete="one-time-code",
+        maxlength="6",
+        placeholder="123456"
+    ) }}
+    {% for e in form.code.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
+  </label>
+
   {{ form.submit(class="btn btn--primary btn--block btn--lg") }}
 </form>
 
 <p class="muted" style="margin-top: var(--sp-5); text-align: center; font-size: var(--fs-sm);">
+  Didn't receive a code?
   <a href="{{ url_for('auth.resend_verification') }}" style="font-weight: 600;">
-    Request a new verification link
+    Request a new code
   </a>
 </p>
 {% endblock %}

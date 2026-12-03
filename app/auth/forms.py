@@ -64,7 +64,22 @@ class ForgotForm(FlaskForm):
 
 
 class VerifyEmailForm(FlaskForm):
-    submit = SubmitField("Confirm email address")
+    email = StringField(
+        "Email",
+        validators=[DataRequired(), Email(), Length(max=255)],
+    )
+    code = StringField(
+        "Verification code",
+        validators=[
+            DataRequired(),
+            Length(min=6, max=6),
+            Regexp(
+                r"^[0-9]{6}$",
+                message="Enter the six-digit code from your email.",
+            ),
+        ],
+    )
+    submit = SubmitField("Verify email")
 
 
 class ResendVerificationForm(FlaskForm):
@@ -72,7 +87,7 @@ class ResendVerificationForm(FlaskForm):
         "Email",
         validators=[DataRequired(), Email(), Length(max=255)],
     )
-    submit = SubmitField("Resend verification email")
+    submit = SubmitField("Send verification code")
 
 
 class ResetForm(FlaskForm):
