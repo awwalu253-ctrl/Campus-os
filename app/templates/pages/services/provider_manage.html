@@ -1,0 +1,97 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Manage my services{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+<div class="services-page">
+  <a class="services-back" href="{{ url_for('services.index') }}">? Back to Services</a>
+  <header class="services-header">
+    <div>
+      <span class="services-eyebrow">PROVIDER DASHBOARD</span>
+      <h1>{{ provider.business_name }}</h1>
+      <p>Manage your profile, listings and incoming requests.</p>
+      <span class="services-status services-status--{{ provider.status }}">{{ provider.status|title }}</span>
+    </div>
+    <div class="services-header__actions">
+      <a class="btn btn--ghost" href="{{ url_for('services.edit_provider') }}">Edit profile</a>
+      <a class="btn btn--primary" href="{{ url_for('services.create_listing') }}">Publish a service</a>
+    </div>
+  </header>
+
+  <section class="services-panel">
+    <div class="services-panel__heading">
+      <div>
+        <h2>Your listings</h2>
+        <p>Control which services students can discover.</p>
+      </div>
+    </div>
+
+    {% if listings %}
+      <div class="services-manage-list">
+        {% for listing in listings %}
+          <article class="services-manage-item">
+            <div class="services-manage-item__main">
+              <span class="services-category">{{ listing.category.replace("_", " ")|title }}</span>
+              <h3>{{ listing.title }}</h3>
+              <span class="services-status services-status--{{ listing.status }}">{{ listing.status|title }}</span>
+            </div>
+            <div class="services-manage-item__actions">
+              <a class="btn btn--ghost" href="{{ url_for('services.edit_listing', listing_id=listing.id) }}">Edit</a>
+              {% if listing.status != "archived" %}
+                <form method="post" action="{{ url_for('services.update_listing_status', listing_id=listing.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  {% if listing.status == "active" %}
+                    <input type="hidden" name="status" value="paused">
+                    <button class="btn btn--ghost" type="submit">Pause</button>
+                  {% else %}
+                    <input type="hidden" name="status" value="active">
+                    <button class="btn btn--ghost" type="submit">Activate</button>
+                  {% endif %}
+                </form>
+                <form method="post" action="{{ url_for('services.update_listing_status', listing_id=listing.id) }}" onsubmit="return confirm('Archive this listing?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="archived">
+                  <button class="btn btn--danger" type="submit">Archive</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="services-empty services-empty--compact">
+        <h3>You haven't published a service yet</h3>
+        <p>Create your first listing to become discoverable by students.</p>
+        <a class="btn btn--primary" href="{{ url_for('services.create_listing') }}">Publish a service</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="services-panel">
+    <div class="services-panel__heading">
+      <div>
+        <h2>Incoming requests</h2>
+        <p>View and respond to students interested in your services.</p>
+      </div>
+      <a class="btn btn--ghost" href="{{ url_for('services.provider_requests') }}">View all</a>
+    </div>
+    {% if incoming_requests %}
+      <div class="services-request-list">
+        {% for item in incoming_requests[:5] %}
+          <a class="services-request-row" href="{{ url_for('services.request_detail', request_id=item.id) }}">
+            <span>
+              <strong>{{ item.listing_title }}</strong>
+              <small>From {{ item.customer.display_name }}</small>
+            </span>
+            <span class="services-status services-status--{{ item.status }}">{{ item.status|title }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="services-muted">No incoming requests yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

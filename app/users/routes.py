@@ -43,7 +43,12 @@ def edit_profile():
     if form.validate_on_submit():
         current_user.display_name = form.display_name.data.strip()
         current_user.phone = form.phone.data or None
+        current_user.marketplace_phone_public = bool(
+            form.marketplace_phone_public.data
+        )
+
         db.session.commit()
         flash("Profile updated.", "success")
         return redirect(url_for("users.profile"))
+
     return render_template("pages/users/edit_profile.html", form=form)

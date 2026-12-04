@@ -1,0 +1,45 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Provider profile{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+<div class="services-page services-form-page">
+  <a class="services-back" href="{{ url_for('services.index') }}">? Back to Services</a>
+  <header class="services-section-header">
+    <span class="services-eyebrow">SERVICE PROVIDER</span>
+    <h1>{% if request.endpoint == "services.edit_provider" %}Edit provider profile{% else %}Become a service provider{% endif %}</h1>
+    <p>Introduce your services to students at your university.</p>
+  </header>
+
+  <section class="card card--pad-lg services-form-card">
+    <form method="post" novalidate class="form">
+      {{ form.hidden_tag() }}
+
+      <label class="form__field">
+        <span>{{ form.business_name.label.text }}</span>
+        {{ form.business_name(placeholder="Your business or service name") }}
+        {% for error in form.business_name.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <label class="form__field">
+        <span>{{ form.description.label.text }}</span>
+        {{ form.description(placeholder="Describe what you offer and what makes your service useful", rows="5") }}
+        {% for error in form.description.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <label class="form__field">
+        <span>{{ form.contact_phone.label.text }}</span>
+        {{ form.contact_phone(placeholder="Optional contact phone number") }}
+        {% for error in form.contact_phone.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <div class="services-form-actions">
+        <a class="btn btn--ghost" href="{{ url_for('services.index') }}">Cancel</a>
+        {{ form.submit(class="btn btn--primary") }}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

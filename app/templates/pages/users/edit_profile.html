@@ -21,6 +21,20 @@
       {% for e in form.phone.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
     </label>
 
+    <label class="form__field">
+      <span class="form__check">
+        {{ form.marketplace_phone_public() }}
+        <span>{{ form.marketplace_phone_public.label.text }}</span>
+      </span>
+      <small class="muted">
+        When enabled, students at your university can see your phone number
+        on your Marketplace listings. This setting is off by default.
+      </small>
+      {% for e in form.marketplace_phone_public.errors %}
+      <small class="form__error">{{ e }}</small>
+      {% endfor %}
+    </label>
+
     <div class="row" style="gap: var(--sp-2);">
       <a class="btn btn--ghost" href="{{ url_for('users.profile') }}">Cancel</a>
       {{ form.submit(class="btn btn--primary") }}

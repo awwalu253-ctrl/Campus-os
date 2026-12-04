@@ -81,12 +81,14 @@ def create_app(config_name: str | None = None) -> Flask:
     # import feature models — doing so causes a circular import when a
     # feature module is loaded standalone (e.g. by a test).
     from app import models  # noqa: F401
+    from app.marketplace import models as _marketplace_models  # noqa: F401
     from app import users as _users  # noqa: F401
     from app.pulse import models as _pulse_models  # noqa: F401
     from app.maps import models as _maps_models  # noqa: F401
     from app.notifications import models as _notifications_models  # noqa: F401
     from app.tasks import models as _tasks_models  # noqa: F401
     from app.events import models as _events_models
+    from app.services import models as _service_models  # noqa: F401
     from app.models import staff as _staff_models
 
     # ── Blueprints ──────────────────────────────────────
@@ -97,6 +99,8 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.pwa.routes import bp as pwa_bp
     from app.admin.routes import bp as admin_bp
     from app.tasks.routes import bp as tasks_bp
+    from app.marketplace.routes import bp as marketplace_bp
+    from app.services.routes import bp as services_bp
     from app.pulse.routes import bp as pulse_bp
     from app.maps.routes import bp as maps_bp
     from app.notifications.routes import bp as notifications_bp
@@ -112,6 +116,8 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(pwa_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(tasks_bp)
+    app.register_blueprint(marketplace_bp)
+    app.register_blueprint(services_bp)
     app.register_blueprint(pulse_bp)
     app.register_blueprint(maps_bp)
     app.register_blueprint(notifications_bp)

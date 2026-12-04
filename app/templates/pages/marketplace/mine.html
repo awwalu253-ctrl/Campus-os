@@ -1,0 +1,45 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}My listings{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+{% block content %}
+<div class="marketplace-page">
+  <header class="marketplace-header">
+    <div>
+      <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">? Marketplace</a>
+      <h1>My listings</h1>
+      <p>Manage the products you have listed.</p>
+    </div>
+    <a class="btn btn--primary" href="{{ url_for('marketplace.new') }}">Sell an item</a>
+  </header>
+
+  {% if products %}
+    <div class="marketplace-listings">
+      {% for product in products %}
+        <article class="marketplace-listing">
+          <div>
+            <h2>{{ product.title }}</h2>
+            <span class="marketplace-category">{{ product.category|title }}</span>
+            <p class="marketplace-price">?{{ "{:,.2f}".format(product.price) }}</p>
+            <small>{{ product.stock_quantity }} available ? {{ product.status|replace("_", " ")|title }}</small>
+          </div>
+          <div class="marketplace-listing__actions">
+            <a class="btn btn--ghost" href="{{ url_for('marketplace.detail', product_id=product.id) }}">View</a>
+            {% if product.status != "archived" %}
+              <a class="btn btn--primary" href="{{ url_for('marketplace.edit', product_id=product.id) }}">Edit</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="marketplace-empty">
+      <h2>You have no listings yet</h2>
+      <p>When you publish a product, it will appear here.</p>
+      <a class="btn btn--primary" href="{{ url_for('marketplace.new') }}">Create your first listing</a>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

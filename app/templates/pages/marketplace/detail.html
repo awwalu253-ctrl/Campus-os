@@ -1,0 +1,44 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+{% block content %}
+<div class="marketplace-page marketplace-detail-page">
+  <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">? Back to Marketplace</a>
+  <article class="marketplace-detail card card--pad-lg">
+    <div class="marketplace-detail__image" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2" />
+        <path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </div>
+    <div class="marketplace-detail__content">
+      <span class="marketplace-category">{{ product.category.replace("_", " ")|title }}</span>
+      <h1>{{ product.title }}</h1>
+      <strong class="marketplace-detail__price">?{{ "{:,.2f}".format(product.price) }}</strong>
+      <p class="marketplace-detail__description">{{ product.description }}</p>
+      <div class="marketplace-detail__meta">
+        <span>Available quantity: <strong>{{ product.stock_quantity }}</strong></span>
+        <span>Seller: <strong>{{ product.seller.display_name }}</strong></span>
+      </div>
+      {% if product.seller_id == current_user.id %}
+      <a class="btn btn--primary" href="{{ url_for('marketplace.edit', product_id=product.id) }}">Edit listing</a>
+      {% elif whatsapp_phone %}
+      <a class="btn btn--primary" href="https://wa.me/{{ whatsapp_phone }}" target="_blank" rel="noopener noreferrer">
+        Contact seller on WhatsApp
+      </a>
+      {% elif not product.seller.marketplace_phone_public or not product.seller.phone %}
+      <p class="marketplace-contact-note">
+        The seller hasn't enabled public contact details.
+      </p>
+      {% else %}
+      <p class="marketplace-contact-note">
+        The seller's phone number isn't in a supported WhatsApp format.
+      </p>
+      {% endif %}
+    </div>
+  </article>
+</div>
+{% endblock %}

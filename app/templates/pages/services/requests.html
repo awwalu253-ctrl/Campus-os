@@ -1,0 +1,48 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+<div class="services-page">
+  <a class="services-back" href="{{ url_for('services.index') }}">? Back to Services</a>
+  <header class="services-section-header">
+    <span class="services-eyebrow">CAMPUS SERVICES</span>
+    <h1>{{ page_title }}</h1>
+    <p>{% if request_mode == "received" %}Requests from students interested in your services.{% else %}Track the services you have requested from other students.{% endif %}</p>
+  </header>
+
+  {% if requests_list %}
+    <div class="services-request-list services-request-list--cards">
+      {% for item in requests_list %}
+        <a class="services-request-card" href="{{ url_for('services.request_detail', request_id=item.id) }}">
+          <div class="services-request-card__top">
+            <span class="services-category">{{ item.listing_title }}</span>
+            <span class="services-status services-status--{{ item.status }}">{{ item.status|title }}</span>
+          </div>
+          <p>{{ item.request_details|truncate(150) }}</p>
+          <div class="services-request-card__meta">
+            {% if request_mode == "received" %}
+              <span>Customer: {{ item.customer.display_name }}</span>
+            {% else %}
+              <span>Provider: {{ item.provider.business_name }}</span>
+            {% endif %}
+            <span>{{ item.created_at.strftime("%d %b %Y") }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="services-empty">
+      <h2>No requests yet</h2>
+      <p>{% if request_mode == "received" %}New requests from students will appear here.{% else %}When you request a service, you can track its progress here.{% endif %}</p>
+      {% if request_mode == "sent" %}
+        <a class="btn btn--primary" href="{{ url_for('services.index') }}">Explore services</a>
+      {% else %}
+        <a class="btn btn--primary" href="{{ url_for('services.manage_provider') }}">Provider dashboard</a>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

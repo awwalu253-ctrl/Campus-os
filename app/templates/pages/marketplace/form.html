@@ -1,0 +1,57 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+{% block content %}
+<div class="marketplace-page marketplace-form-page">
+  <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">? Back to Marketplace</a>
+  <h1>{{ heading }}</h1>
+  <p class="marketplace-intro">Give students the details they need to make a decision.</p>
+
+  <section class="card card--pad-lg">
+    <form method="post" novalidate class="form">
+      {{ form.hidden_tag() }}
+
+      <label class="form__field">
+        <span>{{ form.title.label.text }}</span>
+        {{ form.title(placeholder="e.g. Scientific calculator") }}
+        {% for error in form.title.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <label class="form__field">
+        <span>{{ form.description.label.text }}</span>
+        {{ form.description(rows="5", placeholder="Describe the item's condition, features and other useful details") }}
+        {% for error in form.description.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <div class="marketplace-form-grid">
+        <label class="form__field">
+          <span>{{ form.category.label.text }}</span>
+          {{ form.category() }}
+          {% for error in form.category.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+        </label>
+        <label class="form__field">
+          <span>{{ form.price.label.text }}</span>
+          {{ form.price(placeholder="0.00", min="0", step="0.01") }}
+          {% for error in form.price.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+        </label>
+      </div>
+
+      <label class="form__field">
+        <span>{{ form.stock_quantity.label.text }}</span>
+        {{ form.stock_quantity(min="0", max="10000") }}
+        {% for error in form.stock_quantity.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <p class="marketplace-form-note">Listings are visible to students at your university. Product photos will be supported in a later update.</p>
+
+      <div class="row" style="gap: var(--sp-2);">
+        <a class="btn btn--ghost" href="{{ url_for('marketplace.index') }}">Cancel</a>
+        {{ form.submit(class="btn btn--primary") }}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

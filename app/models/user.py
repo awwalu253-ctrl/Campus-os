@@ -13,6 +13,12 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, UserMixin, db.Model):
 
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     phone = db.Column(db.String(32), unique=True, nullable=True)
+    marketplace_phone_public = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
     password_hash = db.Column(db.String(255), nullable=False)
     password_reset_nonce = db.Column(
         db.String(64),
@@ -74,6 +80,7 @@ class StudentProfile(UUIDMixin, TimestampMixin, db.Model):
 
     matric_no = db.Column(db.String(32), nullable=True)  # unverified
     avatar_key = db.Column(db.String(255), nullable=True)
+    marketplace_business_name = db.Column(db.String(100), nullable=True)
 
     user = db.relationship("User", back_populates="profile")
 

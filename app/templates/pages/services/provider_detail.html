@@ -1,0 +1,91 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ provider.business_name }}{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+<div class="services-page">
+  <a class="services-back" href="{{ url_for('services.index') }}">? Back to Services</a>
+
+  <section class="services-panel services-provider-profile">
+    <span class="services-eyebrow">SERVICE PROVIDER</span>
+    <h1>{{ provider.business_name }}</h1>
+    {% if average_rating is not none %}
+      <p class="services-provider-rating">? {{ "%.2f"|format(average_rating) }} <span>({{ review_count }} {% if review_count == 1 %}review{% else %}reviews{% endif %})</span></p>
+    {% else %}
+      <p class="services-muted">No reviews yet</p>
+    {% endif %}
+    <p class="services-long-text">{{ provider.description }}</p>
+    {% if provider.contact_phone %}
+      <p class="services-muted">Contact: {{ provider.contact_phone }}</p>
+    {% endif %}
+  </section>
+
+  <section class="services-panel">
+    <div class="services-panel__heading">
+      <div>
+        <h2>Services offered</h2>
+        <p>Available listings from this provider.</p>
+      </div>
+    </div>
+    {% if listings %}
+      <div class="services-grid">
+        {% for listing in listings %}
+          <article class="services-card">
+            <a class="services-card__link" href="{{ url_for('services.listing_detail', listing_id=listing.id) }}">
+              <div class="services-card__visual" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <rect x="7" y="11" width="34" height="29" rx="5" stroke="currentColor" stroke-width="2"/>
+                  <path d="M17 11V8a7 7 0 0 1 14 0v3" stroke="currentColor" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="services-card__body">
+                <span class="services-category">{{ listing.category.replace("_", " ")|title }}</span>
+                <h3>{{ listing.title }}</h3>
+                <p class="services-card__description">{{ listing.description|truncate(100) }}</p>
+                <strong class="services-price">
+                  {% if listing.pricing_type == "quote" %}Request a quote
+                  {% elif listing.pricing_type == "from" %}From ?{{ "{:,.2f}".format(listing.price) }}
+                  {% else %}?{{ "{:,.2f}".format(listing.price) }}{% endif %}
+                </strong>
+              </div>
+            </a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="services-muted">This provider has no available listings right now.</p>
+    {% endif %}
+  </section>
+
+  <section class="services-panel">
+    <div class="services-panel__heading">
+      <div>
+        <h2>Student reviews</h2>
+        <p>Feedback from completed service requests.</p>
+      </div>
+    </div>
+    {% if reviews %}
+      <div class="services-reviews">
+        {% for review in reviews %}
+          <article class="services-review">
+            <div class="services-review__top">
+              <strong>{{ review.customer.display_name }}</strong>
+              <span class="services-review-rating">{{ "?" * review.rating }}{{ "?" * (5 - review.rating) }}</span>
+            </div>
+            {% if review.comment %}
+              <p>{{ review.comment }}</p>
+            {% else %}
+              <p class="services-muted">No written comment.</p>
+            {% endif %}
+            <small>{{ review.created_at.strftime("%d %b %Y") }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="services-muted">This provider hasn't received any reviews yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

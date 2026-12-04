@@ -1,0 +1,59 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+<div class="services-page services-form-page">
+  <a class="services-back" href="{{ url_for('services.manage_provider') }}">? Back to provider dashboard</a>
+  <header class="services-section-header">
+    <span class="services-eyebrow">YOUR SERVICES</span>
+    <h1>{{ page_title }}</h1>
+    <p>Give students a clear idea of what you offer and how much it costs.</p>
+  </header>
+
+  <section class="card card--pad-lg services-form-card">
+    <form method="post" novalidate class="form">
+      {{ form.hidden_tag() }}
+
+      <label class="form__field">
+        <span>{{ form.title.label.text }}</span>
+        {{ form.title(placeholder="e.g. Mathematics tutoring") }}
+        {% for error in form.title.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <label class="form__field">
+        <span>{{ form.description.label.text }}</span>
+        {{ form.description(placeholder="Explain what the service includes, how it works and what students should expect", rows="5") }}
+        {% for error in form.description.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <div class="services-form-grid">
+        <label class="form__field">
+          <span>{{ form.category.label.text }}</span>
+          {{ form.category() }}
+          {% for error in form.category.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+        </label>
+        <label class="form__field">
+          <span>{{ form.pricing_type.label.text }}</span>
+          {{ form.pricing_type() }}
+          {% for error in form.pricing_type.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+        </label>
+      </div>
+
+      <label class="form__field">
+        <span>{{ form.price.label.text }}</span>
+        {{ form.price(placeholder="e.g. 5000", step="0.01", min="0") }}
+        <small class="services-form-help">Enter a price for fixed or starting-price services. Leave it empty for quote-based services.</small>
+        {% for error in form.price.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+      </label>
+
+      <div class="services-form-actions">
+        <a class="btn btn--ghost" href="{{ url_for('services.manage_provider') }}">Cancel</a>
+        {{ form.submit(class="btn btn--primary") }}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

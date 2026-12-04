@@ -1,0 +1,99 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Service request{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+{% set is_provider = service_request.provider.user_id == current_user.id %}
+{% set is_customer = service_request.customer_id == current_user.id %}
+<div class="services-page">
+  <a class="services-back" href="{% if is_provider %}{{ url_for('services.provider_requests') }}{% else %}{{ url_for('services.customer_requests') }}{% endif %}">? Back to requests</a>
+
+  <header class="services-section-header">
+    <span class="services-eyebrow">REQUEST DETAILS</span>
+    <h1>{{ service_request.listing_title }}</h1>
+    <span class="services-status services-status--{{ service_request.status }}">{{ service_request.status|title }}</span>
+  </header>
+
+  <div class="services-detail-layout">
+    <section class="services-panel">
+      <h2>Request information</h2>
+      <div class="services-detail-list">
+        <div><span>Customer</span><strong>{{ service_request.customer.display_name }}</strong></div>
+        <div><span>Provider</span><strong>{{ service_request.provider.business_name }}</strong></div>
+        <div><span>Submitted</span><strong>{{ service_request.created_at.strftime("%d %b %Y, %I:%M %p") }}</strong></div>
+        {% if service_request.preferred_at %}
+          <div><span>Preferred date</span><strong>{{ service_request.preferred_at.strftime("%d %b %Y, %I:%M %p") }}</strong></div>
+        {% endif %}
+        {% if service_request.quoted_price is not none %}
+          <div><span>Agreed quote</span><strong>?{{ "{:,.2f}".format(service_request.quoted_price) }}</strong></div>
+        {% endif %}
+      </div>
+      <h3>Request details</h3>
+      <p class="services-long-text">{{ service_request.request_details }}</p>
+
+      {% if service_request.status == "completed" and service_request.completed_at %}
+        <p class="services-muted">Completed {{ service_request.completed_at.strftime("%d %b %Y") }}.</p>
+      {% endif %}
+    </section>
+
+    <aside class="services-panel services-actions-panel">
+      <h2>Request actions</h2>
+
+      {% if is_provider and service_request.status == "pending" %}
+        <form method="post" action="{{ url_for('services.update_request_status', request_id=service_request.id) }}" class="form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if service_request.listing and service_request.listing.pricing_type != "fixed" %}
+            <label class="form__field">
+              <span>Quote amount (?), optional</span>
+              <input type="number" name="quoted_price" min="0.01" step="0.01" placeholder="Enter your quote">
+            </label>
+          {% endif %}
+          <input type="hidden" name="status" value="accepted">
+          <button class="btn btn--primary btn--full" type="submit">Accept request</button>
+        </form>
+        <form method="post" action="{{ url_for('services.update_request_status', request_id=service_request.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="declined">
+          <button class="btn btn--danger btn--full" type="submit">Decline request</button>
+        </form>
+      {% elif is_provider and service_request.status == "accepted" %}
+        <form method="post" action="{{ url_for('services.update_request_status', request_id=service_request.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="completed">
+          <button class="btn btn--primary btn--full" type="submit">Mark as completed</button>
+        </form>
+      {% elif is_customer and service_request.status in ("pending", "accepted") %}
+        <form method="post" action="{{ url_for('services.update_request_status', request_id=service_request.id) }}" onsubmit="return confirm('Cancel this service request?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="cancelled">
+          <button class="btn btn--danger btn--full" type="submit">Cancel request</button>
+        </form>
+      {% elif is_customer and service_request.status == "completed" and not service_request.review %}
+        <h3>Review this service</h3>
+        <form method="post" action="{{ url_for('services.create_review', request_id=service_request.id) }}" class="form">
+          {{ review_form.hidden_tag() }}
+          <label class="form__field">
+            <span>{{ review_form.rating.label.text }}</span>
+            {{ review_form.rating() }}
+            {% for error in review_form.rating.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+          </label>
+          <label class="form__field">
+            <span>{{ review_form.comment.label.text }}</span>
+            {{ review_form.comment(placeholder="Share your experience (optional)", rows="4") }}
+            {% for error in review_form.comment.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
+          </label>
+          {{ review_form.submit(class="btn btn--primary btn--full") }}
+        </form>
+      {% elif service_request.review and is_customer %}
+        <h3>Your review</h3>
+        <p class="services-review-rating">{{ "?" * service_request.review.rating }}{{ "?" * (5 - service_request.review.rating) }}</p>
+        <p>{{ service_request.review.comment or "No written comment." }}</p>
+      {% else %}
+        <p class="services-muted">There are no available actions for this request right now.</p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

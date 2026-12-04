@@ -139,3 +139,33 @@ def test_profile_shows_em_dash_when_campus_missing(app, client, student_without_
 def test_profile_requires_auth(client):
     r = client.get("/me/profile")
     assert r.status_code == 302
+
+def test_edit_profile_saves_marketplace_phone_preference(app, client):
+    with app.app_context():
+        suffix = uuid.uuid4().hex[:8]
+        user = auth_services.create_user(
+            email=f"profile-edit-{suffix}@example.com",
+            password="testpass1234",
+            display_name="Profile Edit Test",
+        )
+        user.phone = "08012345678"
+        user_id = user.id
+        db.session.commit()
+
+    _login(client, user_id)
+
+    response = client.post(
+        "/me/profile/edit",
+        data={
+            "display_name": "Profile Edit Test",
+            "phone": "08012345678",
+            "marketplace_phone_public": "y",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+
+    with app.app_context():
+        user = db.session.get(auth_services.User, user_id)
+        assert user.marketplace_phone_public is True

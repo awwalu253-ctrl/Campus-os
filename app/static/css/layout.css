@@ -187,3 +187,13 @@
   }
   .greeting h1 { font-size: var(--fs-3xl); }
 }
+
+
+/* Keep the mobile topbar focused on essential shortcuts. */
+@media (max-width: 1023px) {
+  .topbar__shortcut--marketplace,
+  .topbar__shortcut--services,
+  .topbar__shortcut--admin {
+    display: none !important;
+  }
+}

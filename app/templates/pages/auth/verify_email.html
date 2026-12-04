@@ -9,6 +9,7 @@
   The code expires in 5 minutes.
 </p>
 
+
 <form method="post" novalidate class="form" id="verify-email-form">
   {{ form.hidden_tag() }}
 
@@ -66,3 +67,4 @@
 {{ super() }}
 <script src="{{ url_for('static', filename='js/auth-otp.js') }}" defer></script>
 {% endblock %}
+Set-Content -Encoding utf8 app/templates/pages/auth/verify_email.html

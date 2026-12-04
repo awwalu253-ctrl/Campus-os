@@ -1,0 +1,65 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Marketplace{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+{% block content %}
+<div class="marketplace-page">
+  <header class="marketplace-header">
+    <div>
+      <span class="marketplace-eyebrow">CAMPUS OS</span>
+      <h1>Marketplace</h1>
+      <p>Discover products listed by students at your university.</p>
+    </div>
+    <div class="marketplace-header__actions">
+      <a class="btn btn--ghost" href="{{ url_for('marketplace.mine') }}">My listings</a>
+      <a class="btn btn--primary" href="{{ url_for('marketplace.new') }}">Sell an item</a>
+    </div>
+  </header>
+
+  <form class="marketplace-filters" method="get">
+    <input type="search" name="q" value="{{ search_query }}" placeholder="Search products..." aria-label="Search products">
+    <select name="category" aria-label="Filter by category">
+      <option value="">All categories</option>
+      {% for key, label in categories %}
+        <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn--primary" type="submit">Search</button>
+    {% if search_query or selected_category %}
+      <a class="btn btn--ghost" href="{{ url_for('marketplace.index') }}">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if products %}
+    <div class="marketplace-grid">
+      {% for product in products %}
+        <article class="marketplace-card">
+          <a class="marketplace-card__link" href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+            <div class="marketplace-card__image" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none"><path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2"/><path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="marketplace-card__body">
+              <span class="marketplace-category">{{ product.category.replace("_", " ")|title }}</span>
+              <h2>{{ product.title }}</h2>
+              <p class="marketplace-card__description">{{ product.description|truncate(105) }}</p>
+              <strong class="marketplace-price">?{{ "{:,.2f}".format(product.price) }}</strong>
+              <span class="marketplace-card__seller">Listed by {{ product.seller.display_name }}</span>
+            </div>
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="marketplace-empty">
+      <div class="marketplace-empty__icon">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2"/><path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <h2>No listings found</h2>
+      <p>There are no products matching your search yet. You can be the first to list something.</p>
+      <a class="btn btn--primary" href="{{ url_for('marketplace.new') }}">Create a listing</a>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

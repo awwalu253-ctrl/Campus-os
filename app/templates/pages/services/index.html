@@ -1,0 +1,87 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Campus Services{% endblock %}
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/services.css') }}">
+{% endblock %}
+{% block content %}
+<div class="services-page">
+  <header class="services-header">
+    <div>
+      <span class="services-eyebrow">CAMPUS OS</span>
+      <h1>Campus Services</h1>
+      <p>Find helpful services offered by students at your university.</p>
+    </div>
+    <div class="services-header__actions">
+      {% if provider %}
+        <a class="btn btn--ghost" href="{{ url_for('services.manage_provider') }}">Manage services</a>
+      {% else %}
+        <a class="btn btn--ghost" href="{{ url_for('services.register_provider') }}">Become a provider</a>
+      {% endif %}
+      <a class="btn btn--primary" href="{{ url_for('services.customer_requests') }}">My requests</a>
+    </div>
+  </header>
+
+  <form class="services-filters" method="get">
+    <input type="search" name="q" value="{{ search_query }}" placeholder="Search services..." aria-label="Search services">
+    <select name="category" aria-label="Filter by category">
+      <option value="">All categories</option>
+      {% for key, label in categories %}
+        <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn--primary" type="submit">Search</button>
+    {% if search_query or selected_category %}
+      <a class="btn btn--ghost" href="{{ url_for('services.index') }}">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if listings %}
+    <div class="services-grid">
+      {% for listing in listings %}
+        <article class="services-card">
+          <a class="services-card__link" href="{{ url_for('services.listing_detail', listing_id=listing.id) }}">
+            <div class="services-card__visual" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="7" y="11" width="34" height="29" rx="5" stroke="currentColor" stroke-width="2"/>
+                <path d="M17 11V8a7 7 0 0 1 14 0v3M16 24h16M16 30h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="services-card__body">
+              <span class="services-category">{{ listing.category.replace("_", " ")|title }}</span>
+              <h2>{{ listing.title }}</h2>
+              <p class="services-card__description">{{ listing.description|truncate(115) }}</p>
+              <strong class="services-price">
+                {% if listing.pricing_type == "quote" %}
+                  Request a quote
+                {% elif listing.pricing_type == "from" %}
+                  From ?{{ "{:,.2f}".format(listing.price) }}
+                {% else %}
+                  ?{{ "{:,.2f}".format(listing.price) }}
+                {% endif %}
+              </strong>
+              <span class="services-card__provider">{{ listing.provider.business_name }}</span>
+            </div>
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="services-empty">
+      <div class="services-empty__visual" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <rect x="7" y="11" width="34" height="29" rx="5" stroke="currentColor" stroke-width="2"/>
+          <path d="M17 11V8a7 7 0 0 1 14 0v3" stroke="currentColor" stroke-width="2"/>
+        </svg>
+      </div>
+      <h2>No services found</h2>
+      <p>There are no services matching your search yet. Check back later or publish your own service.</p>
+      {% if not provider %}
+        <a class="btn btn--primary" href="{{ url_for('services.register_provider') }}">Become a provider</a>
+      {% else %}
+        <a class="btn btn--primary" href="{{ url_for('services.create_listing') }}">Publish a service</a>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
