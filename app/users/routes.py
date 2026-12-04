@@ -7,33 +7,49 @@ from app.users.forms import ProfileForm
 bp = Blueprint("users", __name__, url_prefix="/me")
 
 
+
 @bp.get("/profile")
 @login_required
 def profile():
-    """Profile page. Read-only display of the student's academic placement.
+    """Display personal and academic profile information."""
+    from app.models import (
+        University, Campus, Faculty, Department, Programme, Level,
+    )
 
-    The university and campus are set during onboarding and are not
-    editable from this page. Both are shown as text (with the
-    university's state) so a student can confirm which campus their
-    account is attached to. Em dashes render when a value is missing.
-    """
-    university = None
-    campus = None
+    profile = current_user.profile
 
-    if current_user.profile:
-        from app.models import University, Campus
+    academic_details = []
 
-        if current_user.profile.university_id:
-            university = db.session.get(University, current_user.profile.university_id)
+    if profile:
+        academic_models = [
+            ("University", University, "university_id"),
+            ("Campus", Campus, "campus_id"),
+            ("Faculty", Faculty, "faculty_id"),
+            ("Department", Department, "department_id"),
+            ("Programme", Programme, "programme_id"),
+            ("Level", Level, "level_id"),
+        ]
 
-        if current_user.profile.campus_id:
-            campus = db.session.get(Campus, current_user.profile.campus_id)
+        for label, model, field in academic_models:
+            record_id = getattr(profile, field, None)
+            record = db.session.get(model, record_id) if record_id else None
+
+            value = record.name if record else "Not provided"
+
+            if label == "University" and record and record.state:
+                value = f"{value} · {record.state}"
+
+            academic_details.append({
+                "label": label,
+                "value": value,
+            })
 
     return render_template(
         "pages/users/profile.html",
-        university=university,
-        campus=campus,
+        academic_details=academic_details,
+        email_verified=bool(current_user.email_verified_at),
     )
+
 
 
 @bp.route("/profile/edit", methods=["GET", "POST"])

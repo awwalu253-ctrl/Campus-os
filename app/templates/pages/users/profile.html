@@ -6,12 +6,61 @@
 {% block content %}
 
 <section class="profile-header">
-  <span class="avatar avatar--lg">{{ current_user.display_name[:1]|upper }}</span>
+
+<section class="profile-header">
+  <span class="avatar avatar--lg">
+    {{ current_user.display_name[:1]|upper }}
+  </span>
   <div class="grow">
     <h1 class="profile-header__name">{{ current_user.display_name }}</h1>
     <p class="profile-header__email">{{ current_user.email }}</p>
+    <small class="muted">
+      {% if email_verified %}
+        Email verified
+      {% else %}
+        Email not verified
+      {% endif %}
+    </small>
   </div>
 </section>
+
+<section class="card card--pad-lg" style="margin-top: var(--sp-4);">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+    <h2 style="font-size:var(--fs-lg); margin:0;">Personal information</h2>
+    <a class="btn btn--secondary btn--sm" href="{{ url_for('users.edit_profile') }}">
+      Edit profile
+    </a>
+  </div>
+
+  <div class="profile-list" style="margin-top:var(--sp-3);">
+    <div class="profile-list__row">
+      <span>Full name</span>
+      <strong>{{ current_user.display_name }}</strong>
+    </div>
+    <div class="profile-list__row">
+      <span>Email address</span>
+      <strong>{{ current_user.email }}</strong>
+    </div>
+    <div class="profile-list__row">
+      <span>Phone number</span>
+      <strong>{{ current_user.phone or 'Not provided' }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="card card--pad-lg" style="margin-top:var(--sp-4);">
+  <h2 style="font-size:var(--fs-lg); margin:0 0 var(--sp-3);">
+    Academic information
+  </h2>
+
+  {% for item in academic_details %}
+    <div class="profile-list__row">
+      <span>{{ item.label }}</span>
+      <strong>{{ item.value }}</strong>
+    </div>
+  {% endfor %}
+</section>
+
 
 <ul class="profile-list">
   <li>
