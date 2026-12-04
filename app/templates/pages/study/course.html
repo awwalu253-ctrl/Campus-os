@@ -1,0 +1,76 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ course.title }} · Study{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+<section class="study-page">
+  <a class="study-back" href="{{ url_for('study.index') }}">? Back to Study</a>
+  <header class="study-header">
+    <div>
+      <p class="study-eyebrow">{{ course.course_code or 'YOUR COURSE' }}</p>
+      <h1>{{ course.title }}</h1>
+      <p>{{ course.description or 'Your notes and study sessions for this course.' }}</p>
+    </div>
+  </header>
+
+  <div class="study-layout">
+    <section class="card card--pad-lg">
+      <h2>Study notes</h2>
+      {% if materials %}
+        {% for material in materials %}
+          <article class="study-note">
+            <h3>{{ material.title }}</h3>
+            <p>{{ material.content }}</p>
+            <small>Saved {{ material.created_at.strftime('%d %b %Y') }}</small>
+          </article>
+        {% endfor %}
+      {% else %}
+        <div class="study-empty"><strong>No notes saved</strong><p>Add your first set of notes for this course.</p></div>
+      {% endif %}
+    </section>
+
+    <aside class="card card--pad-lg">
+      <h2>Add study notes</h2>
+      <form class="study-form" method="post" action="{{ url_for('study.new_material', course_id=course.id) }}">
+        {{ material_form.hidden_tag() }}
+        <label>{{ material_form.title.label }}{{ material_form.title(placeholder="e.g. Week 1 — Introduction") }}</label>
+        <label>{{ material_form.content.label }}{{ material_form.content(rows=7, placeholder="Write or paste your notes here...") }}</label>
+        {{ material_form.submit(class="btn btn--primary") }}
+      </form>
+    </aside>
+  </div>
+
+  <div class="study-layout study-session-layout">
+    <section class="card card--pad-lg">
+      <h2>Sessions</h2>
+      {% if sessions %}
+        {% for session in sessions %}
+          <article class="study-session-row">
+            <div>
+              <strong>{{ session.title }}</strong>
+              <small>{{ session.scheduled_at.strftime('%d %b %Y, %I:%M %p') }} · {{ session.duration_minutes }} minutes</small>
+              <span class="study-session-status">{{ 'Completed' if session.completed_at else 'Planned' }}</span>
+            </div>
+            <form method="post" action="{{ url_for('study.reopen_session' if session.completed_at else 'study.complete_session', session_id=session.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--secondary" type="submit">{{ 'Reopen' if session.completed_at else 'Complete' }}</button>
+            </form>
+          </article>
+        {% endfor %}
+      {% else %}
+        <p class="study-muted">No sessions scheduled for this course yet.</p>
+      {% endif %}
+    </section>
+
+    <aside class="card card--pad-lg">
+      <h2>Plan a session</h2>
+      <form class="study-form" method="post" action="{{ url_for('study.new_session', course_id=course.id) }}">
+        {{ session_form.hidden_tag() }}
+        <label>{{ session_form.title.label }}{{ session_form.title(placeholder="e.g. Revise lecture notes") }}</label>
+        <label>{{ session_form.scheduled_at.label }}{{ session_form.scheduled_at(type="datetime-local") }}</label>
+        <label>{{ session_form.duration_minutes.label }}{{ session_form.duration_minutes() }}</label>
+        {{ session_form.submit(class="btn btn--primary") }}
+      </form>
+    </aside>
+  </div>
+</section>
+{% endblock %}

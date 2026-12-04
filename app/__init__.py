@@ -90,6 +90,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.events import models as _events_models
     from app.services import models as _service_models  # noqa: F401
     from app.models import staff as _staff_models
+    from app.study import models as _study_models
 
     # ── Blueprints ──────────────────────────────────────
     from app.auth.routes import bp as auth_bp
@@ -108,6 +109,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.events.routes import bp as events_bp
     from app.events.admin_routes import admin_bp as event_admin_bp
     from app.internal_routes import bp as internal_bp
+    from app.study.routes import bp as study_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
@@ -125,6 +127,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(events_bp)
     app.register_blueprint(event_admin_bp)
     app.register_blueprint(internal_bp)
+    app.register_blueprint(study_bp)
 
     # ── Error handlers ──────────────────────────────────
     from app.core import errors

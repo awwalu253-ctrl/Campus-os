@@ -1,0 +1,83 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Study · Campus OS{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+<section class="study-page">
+  <header class="study-header">
+    <div>
+      <p class="study-eyebrow">YOUR ACADEMIC WORKSPACE</p>
+      <h1>Study</h1>
+      <p>Keep your courses, notes and study sessions organised.</p>
+    </div>
+  </header>
+
+  <div class="study-stats">
+    <article class="study-stat"><span>Courses</span><strong>{{ courses|length }}</strong></article>
+    <article class="study-stat"><span>Sessions completed</span><strong>{{ completed }}</strong></article>
+    <article class="study-stat"><span>Study time</span><strong>{{ (total_minutes // 60) }}h {{ (total_minutes % 60)
+        }}m</strong></article>
+  </div>
+
+  <div class="study-layout">
+    <section class="card card--pad-lg">
+      <div class="study-section-heading">
+        <div>
+          <h2>Your courses</h2>
+          <p>Build your personal course list.</p>
+        </div>
+      </div>
+      {% if courses %}
+      <div class="study-course-list">
+        {% for course in courses %}
+        <a class="study-course" href="{{ url_for('study.course_detail', course_id=course.id) }}">
+          <span class="study-course__code">{{ course.course_code or 'COURSE' }}</span>
+          <span class="study-course__main"><strong>{{ course.title }}</strong><small>{{ course.description or 'Open
+              course workspace' }}</small></span>
+          <span class="study-course__arrow">›</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="study-empty"><strong>No courses yet</strong>
+        <p>Add your first course to start organising your studies.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="card card--pad-lg">
+      <h2>Add a course</h2>
+      <form class="study-form" method="post" action="{{ url_for('study.new_course') }}">
+        {{ form.hidden_tag() }}
+        <label>{{ form.title.label }}{{ form.title(placeholder="e.g. Introduction to Accounting") }}</label>
+        <label>{{ form.course_code.label }}{{ form.course_code(placeholder="e.g. ACC 101") }}</label>
+        <label>{{ form.description.label }}{{ form.description(rows=3, placeholder="Optional course details") }}</label>
+        {{ form.submit(class="btn btn--primary") }}
+      </form>
+    </aside>
+  </div>
+
+  <section class="card card--pad-lg study-upcoming">
+    <h2>Upcoming study sessions</h2>
+
+    {% if sessions %}
+    {% for session in sessions %}
+    <a class="study-session-row study-session-link"
+      href="{{ url_for('study.course_detail', course_id=session.course_id) }}">
+      <div>
+        <strong>{{ session.title }}</strong>
+        <small>
+          {{ session.course.title }} &middot;
+          {{ session.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}
+        </small>
+      </div>
+      <span class="study-session-status">
+        {{ session.duration_minutes }} min
+      </span>
+    </a>
+    {% endfor %}
+    {% else %}
+    <p class="study-muted">No upcoming sessions. Schedule one from any course.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
