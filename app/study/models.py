@@ -14,6 +14,11 @@ class StudyCourse(UUIDMixin, TimestampMixin, db.Model):
 
     materials = db.relationship("StudyMaterial", back_populates="course", cascade="all, delete-orphan")
     sessions = db.relationship("StudySession", back_populates="course", cascade="all, delete-orphan")
+    tasks = db.relationship(
+        "Task",
+        back_populates="course",
+        passive_deletes="all",
+    )
 
 
 class StudyMaterial(UUIDMixin, TimestampMixin, db.Model):

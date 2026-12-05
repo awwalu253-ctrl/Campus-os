@@ -189,10 +189,10 @@
       {{ nav_icon('tasks') }}<span>Tasks</span>
     </a>
 
-    <a href="{{ url_for('study.index') }}"
+    <!-- <a href="{{ url_for('study.index') }}"
        class="bottom-nav__item {{ 'is-active' if request.endpoint and request.endpoint.startswith('study.') }}">
       {{ nav_icon('study') }}<span>Study</span>
-    </a>
+    </a> -->
 
     <a href="{{ url_for('users.profile') }}"
        class="bottom-nav__item {{ 'is-active' if request.endpoint and request.endpoint.startswith('users.') }}">

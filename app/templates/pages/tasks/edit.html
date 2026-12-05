@@ -7,7 +7,7 @@
   <p class="tasks-header__subtitle" style="margin-bottom: var(--sp-5);">Update your task details.</p>
 
   <section class="card card--pad-lg">
-    <form method="post" action="{{ url_for("tasks.edit", task_id=task.id) }}" novalidate class="form">
+    <form method="post" action="{{ url_for('tasks.edit', task_id=task.id) }}" novalidate class="form">
       {{ form.hidden_tag() }}
 
       <label class="form__field">
@@ -36,7 +36,8 @@
         </label>
       </div>
 
-      <p class="tasks-form-help">A due time is optional. Select a date and time to receive a reminder before the deadline.</p>
+      <p class="tasks-form-help">A due time is optional. Select a date and time to receive a reminder before the
+        deadline.</p>
 
       <label class="form__field">
         <span>{{ form.reminder_minutes.label.text }}</span>
@@ -59,7 +60,7 @@
       </div>
 
       <div class="row" style="gap: var(--sp-2);">
-        <a class="btn btn--ghost" href="{{ url_for('tasks.index') }}">Cancel</a>
+        <a class="btn btn--ghost" href="{{ return_url }}">Cancel</a>
         {{ form.submit(class="btn btn--primary") }}
       </div>
     </form>

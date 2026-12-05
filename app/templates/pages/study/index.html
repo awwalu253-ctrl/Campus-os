@@ -8,6 +8,9 @@
       <p class="study-eyebrow">YOUR ACADEMIC WORKSPACE</p>
       <h1>Study</h1>
       <p>Keep your courses, notes and study sessions organised.</p>
+      <a class="btn btn--secondary" href="{{ url_for('study.planner') }}">
+        Study Planner
+      </a>
     </div>
   </header>
 
@@ -18,6 +21,126 @@
         }}m</strong></article>
   </div>
 
+
+  <!-- Study Progress Overview -->
+  <section class="study-analytics">
+    <div class="study-analytics-heading">
+      <div>
+        <p class="study-eyebrow">YOUR PROGRESS</p>
+        <h2>Study progress</h2>
+        <p>Track your academic work and study consistency.</p>
+      </div>
+    </div>
+
+    <div class="study-analytics-summary">
+      <article class="study-analytics-card">
+        <span>Course tasks completed</span>
+        <strong>{{ assignment_completed }}</strong>
+        <small>{{ assignment_pending }} remaining</small>
+      </article>
+
+      <article class="study-analytics-card">
+        <span>This week's study time</span>
+        <strong>
+          {{ weekly_total_minutes // 60 }}h {{ weekly_total_minutes % 60 }}m
+        </strong>
+        <small>Based on completed study sessions</small>
+      </article>
+    </div>
+
+    <!-- Weekly Activity -->
+    <section class="card card--pad-lg study-analytics-panel">
+      <div class="study-analytics-panel-heading">
+        <div>
+          <h2>Weekly activity</h2>
+          <p>Your completed study time from Monday to Sunday.</p>
+        </div>
+        <span class="study-analytics-total">
+          {{ weekly_total_minutes }} min
+        </span>
+      </div>
+
+      <div class="study-activity-chart">
+        {% set max_weekly_minutes = weekly_activity|map(attribute='minutes')|max %}
+
+        {% for day in weekly_activity %}
+        {% set bar_height = (day.minutes / max_weekly_minutes * 100) if max_weekly_minutes else 0 %}
+
+        <div class="study-activity-day">
+          <div class="study-activity-bar-area">
+            {% if day.minutes > 0 %}
+            <span class="study-activity-value">{{ day.minutes }}m</span>
+            {% endif %}
+
+            <div class="study-activity-bar {% if day.date == today %}study-activity-bar--today{% endif %}"
+              style="height: {{ bar_height }}%;" role="img" aria-label="{{ day.label }}: {{ day.minutes }} minutes">
+            </div>
+          </div>
+
+          <span class="study-activity-label">{{ day.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Course Progress -->
+    <section class="card card--pad-lg study-analytics-panel">
+      <div class="study-analytics-panel-heading">
+        <div>
+          <h2>Course progress</h2>
+          <p>Review your sessions and tasks for each course.</p>
+        </div>
+      </div>
+
+      {% if course_progress %}
+      <div class="study-course-progress-list">
+        {% for item in course_progress %}
+        <article class="study-course-progress">
+          <div class="study-course-progress-heading">
+            <div>
+              <strong>{{ item.course.title }}</strong>
+              <small>{{ item.course.course_code or 'COURSE' }}</small>
+            </div>
+          </div>
+
+          <div class="study-progress-metric">
+            <div>
+              <span>Study sessions</span>
+              <strong>
+                {{ item.sessions_completed }}/{{ item.sessions_total }}
+              </strong>
+            </div>
+
+            <progress value="{{ item.session_percent }}" max="100"
+              aria-label="{{ item.course.title }} study sessions completed"></progress>
+          </div>
+
+          <div class="study-progress-metric">
+            <div>
+              <span>Course tasks</span>
+              <strong>
+                {{ item.tasks_completed }}/{{ item.tasks_total }}
+              </strong>
+            </div>
+
+            <progress value="{{ item.task_percent }}" max="100"
+              aria-label="{{ item.course.title }} course tasks completed"></progress>
+          </div>
+
+          <a class="study-progress-link" href="{{ url_for('study.course_detail', course_id=item.course.id) }}">
+            Open course
+          </a>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="study-empty">
+        <strong>No course progress yet</strong>
+        <p>Add a course and start scheduling study sessions to track your progress.</p>
+      </div>
+      {% endif %}
+    </section>
+  </section>
   <div class="study-layout">
     <section class="card card--pad-lg">
       <div class="study-section-heading">
@@ -55,6 +178,7 @@
       </form>
     </aside>
   </div>
+
 
   <section class="card card--pad-lg study-upcoming">
     <h2>Upcoming study sessions</h2>

@@ -50,3 +50,547 @@
 .study-session-link strong {
     color: var(--color-text);
 }
+
+
+
+/* Study Planner */
+
+.planner-overdue {
+    margin-bottom: 18px;
+}
+
+.planner-section-heading,
+.planner-week-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.planner-section-heading h2,
+.planner-week-header h2 {
+    margin-bottom: 5px;
+}
+
+.planner-section-heading p,
+.planner-week-header p {
+    margin: 0;
+    color: var(--color-text-2);
+    font-size: 13px;
+}
+
+.planner-count {
+    min-width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--color-bg-2);
+    color: var(--color-text);
+    font-weight: 700;
+}
+
+.planner-overdue-list {
+    display: grid;
+}
+
+.planner-overdue-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid var(--color-border);
+    text-decoration: none;
+    color: inherit;
+}
+
+.planner-overdue-item > span:first-child {
+    display: grid;
+    gap: 5px;
+}
+
+.planner-overdue-item strong {
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.planner-overdue-item small {
+    color: var(--color-text-2);
+    font-size: 12px;
+}
+
+.planner-priority {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: var(--color-bg-2);
+}
+
+.planner-priority--high {
+    color: var(--color-danger);
+}
+
+.planner-priority--medium {
+    color: var(--color-primary);
+}
+
+.planner-priority--low {
+    color: var(--color-text-2);
+}
+
+.planner-calendar {
+    overflow: hidden;
+}
+
+.planner-navigation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.planner-navigation a {
+    min-width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    color: var(--color-text);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.planner-navigation a:hover {
+    border-color: var(--color-primary);
+}
+
+.planner-navigation .planner-today {
+    padding: 0 12px;
+    font-size: 12px;
+}
+
+.planner-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.planner-day {
+    min-width: 0;
+    min-height: 220px;
+    border-right: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.planner-day:last-child {
+    border-right: 0;
+}
+
+.planner-day--today {
+    background: var(--color-bg-2);
+}
+
+.planner-day-header {
+    min-height: 78px;
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.planner-day-header span {
+    color: var(--color-text-2);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.planner-day-header strong {
+    color: var(--color-text);
+    font-size: 21px;
+}
+
+.planner-day-header small {
+    color: var(--color-primary);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.planner-day-events {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+    padding: 8px;
+}
+
+.planner-event {
+    display: grid;
+    gap: 5px;
+    padding: 9px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-primary);
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+}
+
+.planner-event--task {
+    border-left-color: var(--color-info, #62B8FF);
+}
+
+.planner-event--completed {
+    opacity: .65;
+}
+
+.planner-event strong {
+    color: var(--color-text);
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.planner-event small {
+    color: var(--color-text-2);
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.planner-event-type,
+.planner-event-time,
+.planner-event-status {
+    font-size: 10px;
+    color: var(--color-text-2);
+}
+
+.planner-event-type {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.planner-event--task .planner-event-type {
+    color: var(--color-info, #62B8FF);
+}
+
+.planner-event-status {
+    color: var(--color-success, #20C9B0);
+    font-weight: 700;
+}
+
+.planner-day-empty {
+    color: var(--color-text-3);
+    font-size: 10px;
+    text-align: center;
+    margin: 18px 0;
+}
+
+.planner-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 16px;
+}
+
+.planner-legend span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-text-2);
+    font-size: 11px;
+}
+
+.planner-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+}
+
+.planner-legend-dot--task {
+    background: #62B8FF;
+}
+
+.planner-legend-dot--completed {
+    background: var(--color-success, #20C9B0);
+}
+
+@media (max-width: 900px) {
+    .planner-days {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .planner-day {
+        border-bottom: 1px solid var(--color-border);
+    }
+}
+
+@media (max-width: 600px) {
+    .planner-days {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .planner-day {
+        min-height: 170px;
+    }
+
+    .planner-day:nth-child(2n) {
+        border-right: 0;
+    }
+
+    .planner-week-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .planner-navigation {
+        align-self: flex-end;
+    }
+}
+
+
+/* Study Progress Analytics */
+
+.study-analytics {
+    display: grid;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.study-analytics-heading h2 {
+    margin: 4px 0 6px;
+}
+
+.study-analytics-heading > div > p:last-child {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-2);
+}
+
+.study-analytics-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.study-analytics-card {
+    display: grid;
+    gap: 7px;
+    padding: 18px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.study-analytics-card span {
+    color: var(--color-text-2);
+    font-size: 13px;
+}
+
+.study-analytics-card strong {
+    color: var(--color-text);
+    font-size: 26px;
+}
+
+.study-analytics-card small {
+    color: var(--color-text-3);
+    font-size: 11px;
+}
+
+.study-analytics-panel {
+    min-width: 0;
+}
+
+.study-analytics-panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.study-analytics-panel-heading h2 {
+    margin-bottom: 5px;
+}
+
+.study-analytics-panel-heading p {
+    margin: 0;
+    color: var(--color-text-2);
+    font-size: 12px;
+}
+
+.study-analytics-total {
+    color: var(--color-primary);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.study-activity-chart {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 12px;
+    min-height: 170px;
+    padding-top: 12px;
+}
+
+.study-activity-day {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+    min-width: 0;
+    text-align: center;
+}
+
+.study-activity-bar-area {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    min-height: 125px;
+}
+
+.study-activity-value {
+    color: var(--color-text-2);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.study-activity-bar {
+    width: min(100%, 34px);
+    min-height: 0;
+    background: var(--color-bg-2);
+    border: 1px solid var(--color-border);
+    border-radius: 7px 7px 3px 3px;
+    transition: height .2s ease;
+}
+
+.study-activity-bar--today {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.study-activity-label {
+    color: var(--color-text-2);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.study-course-progress-list {
+    display: grid;
+}
+
+.study-course-progress {
+    display: grid;
+    gap: 16px;
+    padding: 17px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.study-course-progress-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.study-course-progress-heading > div {
+    display: grid;
+    gap: 4px;
+}
+
+.study-course-progress-heading strong {
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.study-course-progress-heading small {
+    color: var(--color-text-3);
+    font-size: 11px;
+}
+
+.study-progress-metric {
+    display: grid;
+    gap: 8px;
+}
+
+.study-progress-metric > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.study-progress-metric span {
+    color: var(--color-text-2);
+    font-size: 12px;
+}
+
+.study-progress-metric strong {
+    color: var(--color-text);
+    font-size: 12px;
+}
+
+.study-progress-metric progress {
+    display: block;
+    width: 100%;
+    height: 7px;
+    appearance: none;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--color-bg-2);
+}
+
+.study-progress-metric progress::-webkit-progress-bar {
+    background: var(--color-bg-2);
+    border-radius: 10px;
+}
+
+.study-progress-metric progress::-webkit-progress-value {
+    background: var(--color-primary);
+    border-radius: 10px;
+}
+
+.study-progress-metric progress::-moz-progress-bar {
+    background: var(--color-primary);
+    border-radius: 10px;
+}
+
+.study-progress-link {
+    justify-self: start;
+    color: var(--color-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.study-progress-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+    .study-analytics-summary {
+        gap: 8px;
+    }
+
+    .study-analytics-card {
+        padding: 13px;
+    }
+
+    .study-analytics-card strong {
+        font-size: 21px;
+    }
+
+    .study-activity-chart {
+        gap: 6px;
+    }
+
+    .study-analytics-panel-heading {
+        flex-direction: column;
+    }
+}.\.v

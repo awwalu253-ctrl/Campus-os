@@ -1,3 +1,4 @@
+
 """Private, user-owned student tasks."""
 
 from app.extensions import db
@@ -17,6 +18,13 @@ class Task(UUIDMixin, TimestampMixin, db.Model):
         nullable=False,
         index=True,
     )
+    course_id = db.Column(
+        db.String(36),
+        db.ForeignKey("study_courses.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
     title = db.Column(db.String(160), nullable=False)
     description = db.Column(db.String(1000), nullable=True)
     due_at = db.Column(db.Date, nullable=True, index=True)
@@ -25,6 +33,8 @@ class Task(UUIDMixin, TimestampMixin, db.Model):
     category = db.Column(db.String(24), nullable=False, default="other")
     priority = db.Column(db.String(16), nullable=False, default="medium")
     completed_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
+
+    course = db.relationship("StudyCourse", back_populates="tasks")
 
     __table_args__ = (
         db.Index(

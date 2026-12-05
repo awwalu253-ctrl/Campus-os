@@ -1,12 +1,15 @@
 
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from flask import request
 from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.study.forms import CourseForm, MaterialForm, SessionForm
+from app.tasks.forms import TaskForm
+from app.tasks.models import Task
 from app.study.models import StudyCourse, StudyMaterial, StudySession
 
 bp = Blueprint("study", __name__, url_prefix="/study")
@@ -41,15 +44,22 @@ def _course(course_id):
     return course
 
 
+
 @bp.get("/")
 def index():
+    lagos = ZoneInfo("Africa/Lagos")
+    now = datetime.now(lagos)
+    today = now.date()
+
     courses = StudyCourse.query.filter_by(
         user_id=current_user.id,
         university_id=_university_id(),
         is_archived=False,
     ).order_by(StudyCourse.title.asc()).all()
 
-    # Only show upcoming, incomplete sessions on the dashboard.
+    course_ids = [course.id for course in courses]
+
+    # Upcoming, incomplete sessions.
     sessions = StudySession.query.filter(
         StudySession.user_id == current_user.id,
         StudySession.university_id == _university_id(),
@@ -59,6 +69,7 @@ def index():
         StudySession.scheduled_at.asc()
     ).limit(8).all()
 
+    # All-time completed study sessions and study time.
     completed = StudySession.query.filter(
         StudySession.user_id == current_user.id,
         StudySession.university_id == _university_id(),
@@ -66,12 +77,137 @@ def index():
     ).count()
 
     total_minutes = db.session.query(
-        db.func.coalesce(db.func.sum(StudySession.duration_minutes), 0)
+        db.func.coalesce(
+            db.func.sum(StudySession.duration_minutes), 0
+        )
     ).filter(
         StudySession.user_id == current_user.id,
         StudySession.university_id == _university_id(),
         StudySession.completed_at.isnot(None),
     ).scalar() or 0
+
+    # Initialise per-course progress.
+    course_progress = {
+        course.id: {
+            "course": course,
+            "sessions_total": 0,
+            "sessions_completed": 0,
+            "tasks_total": 0,
+            "tasks_completed": 0,
+        }
+        for course in courses
+    }
+
+    if course_ids:
+        session_rows = StudySession.query.with_entities(
+            StudySession.course_id,
+            StudySession.completed_at,
+        ).filter(
+            StudySession.user_id == current_user.id,
+            StudySession.university_id == _university_id(),
+            StudySession.course_id.in_(course_ids),
+        ).all()
+
+        for course_id, completed_at in session_rows:
+            progress = course_progress[course_id]
+            progress["sessions_total"] += 1
+
+            if completed_at is not None:
+                progress["sessions_completed"] += 1
+
+        task_rows = Task.query.with_entities(
+            Task.course_id,
+            Task.completed_at,
+        ).filter(
+            Task.user_id == current_user.id,
+            Task.course_id.in_(course_ids),
+        ).all()
+
+        for course_id, completed_at in task_rows:
+            progress = course_progress[course_id]
+            progress["tasks_total"] += 1
+
+            if completed_at is not None:
+                progress["tasks_completed"] += 1
+
+    progress_list = []
+
+    for progress in course_progress.values():
+        sessions_total = progress["sessions_total"]
+        tasks_total = progress["tasks_total"]
+
+        progress["session_percent"] = (
+            round(progress["sessions_completed"] / sessions_total * 100)
+            if sessions_total else 0
+        )
+        progress["task_percent"] = (
+            round(progress["tasks_completed"] / tasks_total * 100)
+            if tasks_total else 0
+        )
+
+        progress_list.append(progress)
+
+    # All-time course-task summary.
+    assignment_completed = sum(
+        item["tasks_completed"] for item in progress_list
+    )
+    assignment_pending = sum(
+        item["tasks_total"] - item["tasks_completed"]
+        for item in progress_list
+    )
+
+    # Weekly activity uses the time a session was completed,
+    # converted to Africa/Lagos.
+    week_start = today - timedelta(days=today.weekday())
+    week_end = week_start + timedelta(days=7)
+
+    start_utc = datetime.combine(
+        week_start, time.min, tzinfo=lagos
+    ).astimezone(timezone.utc)
+
+    end_utc = datetime.combine(
+        week_end, time.min, tzinfo=lagos
+    ).astimezone(timezone.utc)
+
+    weekly_rows = StudySession.query.with_entities(
+        StudySession.completed_at,
+        StudySession.duration_minutes,
+    ).filter(
+        StudySession.user_id == current_user.id,
+        StudySession.university_id == _university_id(),
+        StudySession.completed_at.isnot(None),
+        StudySession.completed_at >= start_utc,
+        StudySession.completed_at < end_utc,
+    ).all()
+
+    activity_by_day = {
+        week_start + timedelta(days=i): 0
+        for i in range(7)
+    }
+
+    for completed_at, duration in weekly_rows:
+        if completed_at.tzinfo is None:
+            completed_at = completed_at.replace(
+                tzinfo=timezone.utc
+            )
+
+        local_date = completed_at.astimezone(lagos).date()
+
+        if local_date in activity_by_day:
+            activity_by_day[local_date] += duration
+
+    weekly_activity = [
+        {
+            "date": day,
+            "label": day.strftime("%a"),
+            "minutes": minutes,
+        }
+        for day, minutes in activity_by_day.items()
+    ]
+
+    weekly_total_minutes = sum(
+        day["minutes"] for day in weekly_activity
+    )
 
     return render_template(
         "pages/study/index.html",
@@ -80,8 +216,130 @@ def index():
         completed=completed,
         total_minutes=total_minutes,
         form=CourseForm(),
+        course_progress=progress_list,
+        assignment_completed=assignment_completed,
+        assignment_pending=assignment_pending,
+        weekly_activity=weekly_activity,
+        weekly_total_minutes=weekly_total_minutes,
+        today=today,
     )
 
+
+@bp.get("/planner")
+def planner():
+    lagos = ZoneInfo("Africa/Lagos")
+    today = datetime.now(lagos).date()
+
+    # Accept any date in the requested week; weeks begin on Monday.
+    requested_week = request.args.get("week", "")
+    try:
+        selected_date = date.fromisoformat(requested_week)
+    except (TypeError, ValueError):
+        selected_date = today
+
+    week_start = selected_date - timedelta(days=selected_date.weekday())
+    week_end = week_start + timedelta(days=7)
+
+    # Convert local week boundaries to UTC for session queries.
+    start_utc = datetime.combine(
+        week_start, time.min, tzinfo=lagos
+    ).astimezone(timezone.utc)
+    end_utc = datetime.combine(
+        week_end, time.min, tzinfo=lagos
+    ).astimezone(timezone.utc)
+
+    sessions = StudySession.query.filter(
+        StudySession.user_id == current_user.id,
+        StudySession.university_id == _university_id(),
+        StudySession.scheduled_at >= start_utc,
+        StudySession.scheduled_at < end_utc,
+    ).all()
+
+    tasks = Task.query.filter(
+        Task.user_id == current_user.id,
+        Task.due_at >= week_start,
+        Task.due_at < week_end,
+    ).all()
+
+    overdue_tasks = Task.query.filter(
+        Task.user_id == current_user.id,
+        Task.completed_at.is_(None),
+        Task.due_at < today,
+    ).order_by(Task.due_at.asc()).all()
+
+    days = []
+    events_by_day = {week_start + timedelta(days=i): [] for i in range(7)}
+
+    for session in sessions:
+        scheduled = session.scheduled_at
+        if scheduled.tzinfo is None:
+            scheduled = scheduled.replace(tzinfo=timezone.utc)
+
+        local_time = scheduled.astimezone(lagos)
+        event_date = local_time.date()
+
+        events_by_day[event_date].append({
+            "kind": "session",
+            "title": session.title,
+            "course": session.course.title,
+            "time": local_time.strftime("%I:%M %p"),
+            "sort_at": local_time,
+            "completed": session.completed_at is not None,
+            "duration": session.duration_minutes,
+            "url": url_for(
+                "study.course_detail",
+                course_id=session.course_id,
+            ),
+        })
+
+    for task in tasks:
+        task_time = task.due_time or time.min
+        local_time = datetime.combine(
+            task.due_at, task_time
+        ).replace(tzinfo=lagos)
+
+        course = task.course
+        course_name = (
+            course.title
+            if course
+            and course.user_id == current_user.id
+            and course.university_id == _university_id()
+            else "Personal task"
+        )
+
+        events_by_day[task.due_at].append({
+            "kind": "task",
+            "title": task.title,
+            "course": course_name,
+            "time": (
+                task.due_time.strftime("%I:%M %p")
+                if task.due_time else "All day"
+            ),
+            "sort_at": local_time,
+            "completed": task.completed_at is not None,
+            "category": task.category,
+            "priority": task.priority,
+            "url": url_for("tasks.edit", task_id=task.id),
+        })
+
+    for day_date, events in events_by_day.items():
+        events.sort(key=lambda event: event["sort_at"])
+        days.append({
+            "date": day_date,
+            "events": events,
+            "is_today": day_date == today,
+        })
+
+    return render_template(
+        "pages/study/planner.html",
+        days=days,
+        today=today,
+        week_start=week_start,
+        week_end=week_end - timedelta(days=1),
+        previous_week=week_start - timedelta(days=7),
+        next_week=week_start + timedelta(days=7),
+        overdue_tasks=overdue_tasks,
+    )
 
 @bp.post("/courses/new")
 def new_course():
@@ -108,6 +366,7 @@ def new_course():
 @bp.get("/courses/<course_id>")
 def course_detail(course_id):
     course = _course(course_id)
+    today = datetime.now(ZoneInfo("Africa/Lagos")).date()
 
     materials = StudyMaterial.query.filter_by(
         course_id=course.id,
@@ -121,16 +380,80 @@ def course_detail(course_id):
         university_id=_university_id(),
     ).order_by(StudySession.scheduled_at.desc()).all()
 
+    assignments = Task.query.filter_by(
+        course_id=course.id,
+        user_id=current_user.id,
+    ).order_by(
+        Task.completed_at.is_(None).desc(),
+        Task.due_at.is_(None).asc(),
+        Task.due_at.asc(),
+        Task.created_at.desc(),
+    ).all()
+
+    assignment_summary = {
+        "total": len(assignments),
+        "completed": sum(
+            1 for task in assignments
+            if task.completed_at is not None
+        ),
+        "pending": sum(
+            1 for task in assignments
+            if task.completed_at is None
+        ),
+        "overdue": sum(
+            1 for task in assignments
+            if (
+                task.completed_at is None
+                and task.due_at is not None
+                and task.due_at < today
+            )
+        ),
+    }
+
     return render_template(
         "pages/study/course.html",
         course=course,
         materials=materials,
         sessions=sessions,
+        assignments=assignments,
         material_form=MaterialForm(),
         session_form=SessionForm(),
+        assignment_summary=assignment_summary,
+        today=today,
     )
 
+@bp.route("/courses/<course_id>/assignments/new", methods=["GET", "POST"])
+def new_assignment(course_id):
+    course = _course(course_id)
+    form = TaskForm()
 
+    if form.validate_on_submit():
+        task = Task(
+            user_id=current_user.id,
+            course_id=course.id,
+            title=form.title.data.strip(),
+            description=(form.description.data or "").strip() or None,
+            due_at=form.due_at.data,
+            due_time=form.due_time.data if form.due_at.data else None,
+            reminder_minutes=form.reminder_minutes.data,
+            category=form.category.data,
+            priority=form.priority.data,
+        )
+
+        db.session.add(task)
+        db.session.commit()
+
+        flash("Assignment added to this course.", "success")
+        return redirect(
+            url_for("study.course_detail", course_id=course.id)
+        )
+
+    return render_template(
+        "pages/study/assignment_form.html",
+        course=course,
+        form=form,
+    )
+    
 @bp.post("/courses/<course_id>/materials/new")
 def new_material(course_id):
     course = _course(course_id)
