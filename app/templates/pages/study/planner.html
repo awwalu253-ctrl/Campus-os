@@ -6,23 +6,33 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
 
-<section class="study-page study-planner">
+<section class="study-page study-planner study-planner-redesign">
 
-  <header class="study-header">
-    <div>
-      <p class="study-eyebrow">YOUR ACADEMIC SCHEDULE</p>
-      <h1>Study Planner</h1>
-      <p>Keep track of study sessions and upcoming deadlines.</p>
+  <a class="planner-back" href="{{ url_for('study.index') }}">
+    <span aria-hidden="true">←</span> Back to Study
+  </a>
+
+  <header class="planner-hero">
+    <div class="planner-hero-content">
+      <span class="planner-eyebrow">YOUR ACADEMIC SCHEDULE</span>
+      <h1>Make time for what matters.</h1>
+      <p>Plan your study sessions, stay ahead of deadlines, and build a consistent routine.</p>
+      <div class="planner-hero-meta">
+        <span>WEEKLY OVERVIEW</span>
+        <span class="planner-hero-divider"></span>
+        <span>STAY ORGANIZED</span>
+      </div>
     </div>
-
-    <a class="btn btn--secondary" href="{{ url_for('study.index') }}">
-      Back to Study
-    </a>
+    <div class="planner-hero-mark" aria-hidden="true">
+      <span>ST</span>
+      <small>PLAN · LEARN · GROW</small>
+    </div>
   </header>
 
-  <section class="card card--pad-lg planner-overdue">
+  <section class="planner-overdue">
     <div class="planner-section-heading">
       <div>
+        <span class="planner-kicker">NEEDS YOUR ATTENTION</span>
         <h2>Overdue tasks</h2>
         <p>Incomplete tasks with deadlines before today.</p>
       </div>
@@ -34,7 +44,8 @@
         {% for task in overdue_tasks %}
           <a class="planner-overdue-item"
              href="{{ url_for('tasks.edit', task_id=task.id) }}">
-            <span>
+            <span class="planner-overdue-indicator"></span>
+            <span class="planner-overdue-details">
               <strong>{{ task.title }}</strong>
               <small>
                 {{ task.course.title if task.course else 'Personal task' }}
@@ -44,18 +55,25 @@
             <span class="planner-priority planner-priority--{{ task.priority }}">
               {{ task.priority|capitalize }}
             </span>
+            <span class="planner-overdue-arrow" aria-hidden="true">↗</span>
           </a>
         {% endfor %}
       </div>
     {% else %}
-      <p class="study-muted">You have no overdue tasks.</p>
+      <div class="planner-overdue-clear">
+        <span class="planner-clear-mark">✓</span>
+        <div>
+          <strong>You're all caught up.</strong>
+          <p>You have no overdue tasks. Keep it that way.</p>
+        </div>
+      </div>
     {% endif %}
   </section>
 
-  <section class="card card--pad-lg planner-calendar">
-
+  <section class="planner-calendar">
     <div class="planner-week-header">
       <div>
+        <span class="planner-kicker">YOUR WEEK AT A GLANCE</span>
         <h2>Weekly schedule</h2>
         <p>
           {{ week_start.strftime('%d %b') }}
@@ -65,25 +83,16 @@
 
       <div class="planner-navigation">
         <a href="{{ url_for('study.planner', week=previous_week.isoformat()) }}"
-           aria-label="Previous week">
-          &larr;
-        </a>
-
-        <a href="{{ url_for('study.planner') }}" class="planner-today">
-          Today
-        </a>
-
+           aria-label="Previous week">←</a>
+        <a href="{{ url_for('study.planner') }}" class="planner-today">Today</a>
         <a href="{{ url_for('study.planner', week=next_week.isoformat()) }}"
-           aria-label="Next week">
-          &rarr;
-        </a>
+           aria-label="Next week">→</a>
       </div>
     </div>
 
     <div class="planner-days">
       {% for day in days %}
         <article class="planner-day {% if day.is_today %}planner-day--today{% endif %}">
-
           <header class="planner-day-header">
             <span>{{ day.date.strftime('%a') }}</span>
             <strong>{{ day.date.strftime('%d') }}</strong>
@@ -95,23 +104,15 @@
           <div class="planner-day-events">
             {% if day.events %}
               {% for event in day.events %}
-                <a class="planner-event
-                          planner-event--{{ event.kind }}
+                <a class="planner-event planner-event--{{ event.kind }}
                           {% if event.completed %}planner-event--completed{% endif %}"
                    href="{{ event.url }}">
-
                   <span class="planner-event-type">
-                    {{ 'Study session' if event.kind == 'session' else 'Deadline' }}
+                    {{ 'STUDY SESSION' if event.kind == 'session' else 'DEADLINE' }}
                   </span>
-
                   <strong>{{ event.title }}</strong>
-
                   <small>{{ event.course }}</small>
-
-                  <span class="planner-event-time">
-                    {{ event.time }}
-                  </span>
-
+                  <span class="planner-event-time">{{ event.time }}</span>
                   {% if event.completed %}
                     <span class="planner-event-status">Completed</span>
                   {% endif %}
@@ -121,7 +122,6 @@
               <p class="planner-day-empty">Nothing scheduled</p>
             {% endif %}
           </div>
-
         </article>
       {% endfor %}
     </div>
@@ -131,7 +131,6 @@
       <span><i class="planner-legend-dot planner-legend-dot--task"></i> Deadline</span>
       <span><i class="planner-legend-dot planner-legend-dot--completed"></i> Completed</span>
     </div>
-
   </section>
 
 </section>

@@ -1,0 +1,107 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Flashcards · {{ course.title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page study-decks-redesign">
+
+  <a class="fc-back-link" href="{{ url_for('study.course_detail', course_id=course.id) }}">
+    <span aria-hidden="true">←</span> Back to {{ course.title }}
+  </a>
+
+  <header class="fc-page-hero">
+    <div>
+      <p class="fc-eyebrow">YOUR STUDY SPACE</p>
+      <h1>Flashcards</h1>
+      <p>Turn what you've learned into quick, memorable revision sessions.</p>
+    </div>
+    <div class="fc-hero-mark" aria-hidden="true">
+      <span>Q</span>
+      <span>A</span>
+    </div>
+  </header>
+
+  <div class="fc-decks-layout">
+
+    <section class="fc-create-panel">
+      <div class="fc-section-kicker">START BUILDING</div>
+      <h2>Create a new deck</h2>
+      <p class="fc-panel-description">
+        Organise important concepts, definitions and questions into one place.
+      </p>
+
+      <form method="POST"
+            action="{{ url_for('study.new_flashcard_deck', course_id=course.id) }}"
+            class="fc-form">
+
+        {{ form.hidden_tag() }}
+
+        <div class="fc-field">
+          {{ form.title.label }}
+          {{ form.title(placeholder="e.g. Introduction to Accounting") }}
+          {% for error in form.title.errors %}
+            <small class="fc-error">{{ error }}</small>
+          {% endfor %}
+        </div>
+
+        <div class="fc-field">
+          {{ form.description.label }}
+          {{ form.description(rows="3", placeholder="What will you revise with this deck?") }}
+          {% for error in form.description.errors %}
+            <small class="fc-error">{{ error }}</small>
+          {% endfor %}
+        </div>
+
+        {{ form.submit(class="fc-primary-button") }}
+      </form>
+    </section>
+
+    <section class="fc-library-panel">
+      <div class="fc-library-heading">
+        <div>
+          <p class="fc-eyebrow">YOUR COLLECTION</p>
+          <h2>Your decks</h2>
+        </div>
+        <span class="fc-count-pill">{{ decks|length }} decks</span>
+      </div>
+
+      {% if decks %}
+        <div class="fc-deck-grid">
+          {% for deck in decks %}
+            <article class="fc-deck-card">
+              <div class="fc-deck-card-top">
+                <span class="fc-deck-symbol" aria-hidden="true">Q/A</span>
+                <span class="fc-deck-card-count">{{ deck.cards|length }} cards</span>
+              </div>
+
+              <h3>{{ deck.title }}</h3>
+
+              <p class="fc-deck-description">
+                {% if deck.description %}
+                  {{ deck.description }}
+                {% else %}
+                  A revision deck for this course.
+                {% endif %}
+              </p>
+
+              <a href="{{ url_for('study.flashcard_detail', deck_id=deck.id) }}"
+                 class="fc-deck-link">
+                Open deck <span aria-hidden="true">→</span>
+              </a>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="fc-empty-state">
+          <div class="fc-empty-symbol" aria-hidden="true">Q/A</div>
+          <h3>Your library is empty</h3>
+          <p>Create your first deck to start building your revision collection.</p>
+        </div>
+      {% endif %}
+    </section>
+
+  </div>
+</section>
+{% endblock %}

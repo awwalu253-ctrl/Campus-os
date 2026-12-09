@@ -21,3 +21,25 @@ class SessionForm(FlaskForm):
     scheduled_at = StringField("Date and time", validators=[DataRequired(), Length(max=16)])
     duration_minutes = IntegerField("Duration (minutes)", default=30, validators=[DataRequired(), NumberRange(min=5, max=600)])
     submit = SubmitField("Schedule session")
+
+class FlashcardDeckForm(FlaskForm):
+    title = StringField(
+        "Deck name",
+        validators=[DataRequired(), Length(max=120)],
+    )
+    description = TextAreaField(
+        "Description",
+        validators=[Optional(), Length(max=1000)],
+    )
+    submit = SubmitField("Create deck")
+
+class FlashcardForm(FlaskForm):
+    question = TextAreaField(
+        "Question",
+        validators=[DataRequired(), Length(max=2000)],
+    )
+    answer = TextAreaField(
+        "Answer",
+        validators=[DataRequired(), Length(max=5000)],
+    )
+    submit = SubmitField("Save card")

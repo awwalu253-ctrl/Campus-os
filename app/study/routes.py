@@ -2,15 +2,37 @@
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from flask import request
-from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.study.forms import CourseForm, MaterialForm, SessionForm
+from app.study.forms import (
+    CourseForm,
+    MaterialForm,
+    SessionForm,
+    FlashcardDeckForm,
+    FlashcardForm,
+)
 from app.tasks.forms import TaskForm
 from app.tasks.models import Task
-from app.study.models import StudyCourse, StudyMaterial, StudySession
+from app.study.models import (
+    StudyCourse,
+    StudyMaterial,
+    StudySession,
+    FlashcardDeck,
+    Flashcard,
+    FlashcardReview,
+)
+from sqlalchemy import or_
 
 bp = Blueprint("study", __name__, url_prefix="/study")
 
@@ -43,7 +65,90 @@ def _course(course_id):
 
     return course
 
+def _material(course, material_id):
+    material = StudyMaterial.query.filter_by(
+        id=material_id,
+        course_id=course.id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).first_or_404()
 
+    return material
+
+def _deck(deck_id):
+    deck = FlashcardDeck.query.filter_by(
+        id=deck_id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).first_or_404()
+
+    # Also verifies that the parent course belongs to this student
+    # and has not been archived.
+    _course(deck.course_id)
+
+    return deck
+
+
+def _flashcard(deck, card_id):
+    return Flashcard.query.filter_by(
+        id=card_id,
+        deck_id=deck.id,
+    ).first_or_404()
+
+@bp.get("/courses/<course_id>/flashcards")
+def flashcard_decks(course_id):
+    course = _course(course_id)
+
+    decks = FlashcardDeck.query.filter_by(
+        course_id=course.id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).order_by(
+        FlashcardDeck.updated_at.desc()
+    ).all()
+
+    return render_template(
+        "pages/study/flashcard_decks.html",
+        course=course,
+        decks=decks,
+        form=FlashcardDeckForm(),
+    )
+
+
+@bp.post("/courses/<course_id>/flashcards/new")
+def new_flashcard_deck(course_id):
+    course = _course(course_id)
+    form = FlashcardDeckForm()
+
+    if form.validate_on_submit():
+        deck = FlashcardDeck(
+            user_id=current_user.id,
+            university_id=_university_id(),
+            course_id=course.id,
+            title=form.title.data.strip(),
+            description=(form.description.data or "").strip() or None,
+        )
+
+        db.session.add(deck)
+        db.session.commit()
+
+        flash("Flashcard deck created.", "success")
+
+        return redirect(
+            url_for(
+                "study.flashcard_decks",
+                course_id=course.id,
+            )
+        )
+
+    flash("Please check the deck details and try again.", "error")
+
+    return redirect(
+        url_for(
+            "study.flashcard_decks",
+            course_id=course.id,
+        )
+    )
 
 @bp.get("/")
 def index():
@@ -368,11 +473,26 @@ def course_detail(course_id):
     course = _course(course_id)
     today = datetime.now(ZoneInfo("Africa/Lagos")).date()
 
-    materials = StudyMaterial.query.filter_by(
+    material_query = request.args.get("q", "").strip()[:100]
+
+    materials_query = StudyMaterial.query.filter_by(
         course_id=course.id,
         user_id=current_user.id,
         university_id=_university_id(),
-    ).order_by(StudyMaterial.created_at.desc()).all()
+    )
+
+    if material_query:
+        search_term = f"%{material_query}%"
+        materials_query = materials_query.filter(
+            or_(
+                StudyMaterial.title.ilike(search_term),
+                StudyMaterial.content.ilike(search_term),
+            )
+        )
+
+    materials = materials_query.order_by(
+        StudyMaterial.created_at.desc()
+    ).all()
 
     sessions = StudySession.query.filter_by(
         course_id=course.id,
@@ -414,6 +534,7 @@ def course_detail(course_id):
         "pages/study/course.html",
         course=course,
         materials=materials,
+        material_query=material_query,
         sessions=sessions,
         assignments=assignments,
         material_form=MaterialForm(),
@@ -421,6 +542,7 @@ def course_detail(course_id):
         assignment_summary=assignment_summary,
         today=today,
     )
+
 
 @bp.route("/courses/<course_id>/assignments/new", methods=["GET", "POST"])
 def new_assignment(course_id):
@@ -453,7 +575,8 @@ def new_assignment(course_id):
         course=course,
         form=form,
     )
-    
+
+
 @bp.post("/courses/<course_id>/materials/new")
 def new_material(course_id):
     course = _course(course_id)
@@ -476,6 +599,67 @@ def new_material(course_id):
 
     return redirect(url_for("study.course_detail", course_id=course.id))
 
+@bp.get("/courses/<course_id>/materials/<material_id>")
+def material_detail(course_id, material_id):
+    course = _course(course_id)
+    material = _material(course, material_id)
+
+    return render_template(
+        "pages/study/material_detail.html",
+        course=course,
+        material=material,
+    )
+
+
+@bp.route(
+    "/courses/<course_id>/materials/<material_id>/edit",
+    methods=["GET", "POST"],
+)
+def edit_material(course_id, material_id):
+    course = _course(course_id)
+    material = _material(course, material_id)
+
+    form = MaterialForm(obj=material)
+
+    if form.validate_on_submit():
+        material.title = form.title.data.strip()
+        material.content = form.content.data.strip()
+
+        db.session.commit()
+
+        flash("Study note updated.", "success")
+
+        return redirect(
+            url_for(
+                "study.material_detail",
+                course_id=course.id,
+                material_id=material.id,
+            )
+        )
+
+    return render_template(
+        "pages/study/material_form.html",
+        course=course,
+        material=material,
+        form=form,
+    )
+
+
+@bp.post(
+    "/courses/<course_id>/materials/<material_id>/delete"
+)
+def delete_material(course_id, material_id):
+    course = _course(course_id)
+    material = _material(course, material_id)
+
+    db.session.delete(material)
+    db.session.commit()
+
+    flash("Study note deleted.", "success")
+
+    return redirect(
+        url_for("study.course_detail", course_id=course.id)
+    )
 
 @bp.post("/courses/<course_id>/sessions/new")
 def new_session(course_id):
@@ -562,4 +746,248 @@ def reopen_session(session_id):
 
     return redirect(
         url_for("study.course_detail", course_id=session.course_id)
+    )
+
+@bp.get("/flashcards/<deck_id>")
+def flashcard_detail(deck_id):
+    deck = _deck(deck_id)
+
+    return render_template(
+        "pages/study/flashcard_detail.html",
+        deck=deck,
+        form=FlashcardForm(),
+    )
+
+
+def _flashcard_review_session_key(deck):
+    return f"study_flashcard_review:{current_user.id}:{deck.id}"
+
+@bp.get("/flashcards/<deck_id>/review")
+def review_flashcards(deck_id):
+    deck = _deck(deck_id)
+    cards = list(deck.cards)
+    session_key = _flashcard_review_session_key(deck)
+
+    if not cards:
+        return render_template(
+            "pages/study/flashcard_review.html",
+            deck=deck,
+            card=None,
+            index=0,
+            total=0,
+            finished=True,
+            known_count=0,
+            missed_count=0,
+        )
+
+    raw_index = request.args.get("index")
+
+    if raw_index is None:
+        review_state = {
+            "index": 0,
+            "known": 0,
+            "missed": 0,
+        }
+        session[session_key] = review_state
+        index = 0
+    else:
+        try:
+            index = int(raw_index)
+        except (TypeError, ValueError):
+            abort(400)
+
+        review_state = session.get(session_key)
+
+        if review_state is None:
+            return redirect(
+                url_for("study.review_flashcards", deck_id=deck.id)
+            )
+
+        expected_index = review_state["index"]
+
+        if index != expected_index:
+            return redirect(
+                url_for(
+                    "study.review_flashcards",
+                    deck_id=deck.id,
+                    index=expected_index,
+                )
+            )
+
+    if index >= len(cards):
+        return render_template(
+            "pages/study/flashcard_review.html",
+            deck=deck,
+            card=None,
+            index=index,
+            total=len(cards),
+            finished=True,
+            known_count=review_state["known"],
+            missed_count=review_state["missed"],
+        )
+
+    return render_template(
+        "pages/study/flashcard_review.html",
+        deck=deck,
+        card=cards[index],
+        index=index,
+        total=len(cards),
+        finished=False,
+        known_count=review_state["known"],
+        missed_count=review_state["missed"],
+    )
+
+@bp.post("/flashcards/<deck_id>/review/<card_id>")
+def submit_flashcard_review(deck_id, card_id):
+    deck = _deck(deck_id)
+    card = _flashcard(deck, card_id)
+    cards = list(deck.cards)
+
+    session_key = _flashcard_review_session_key(deck)
+    review_state = session.get(session_key)
+
+    if review_state is None:
+        return redirect(
+            url_for("study.review_flashcards", deck_id=deck.id)
+        )
+
+    try:
+        index = int(request.form.get("index", ""))
+    except (TypeError, ValueError):
+        abort(400)
+
+    if (
+        index != review_state["index"]
+        or index >= len(cards)
+        or cards[index].id != card.id
+    ):
+        return redirect(
+            url_for(
+                "study.review_flashcards",
+                deck_id=deck.id,
+                index=review_state["index"],
+            )
+        )
+
+    result = request.form.get("result")
+
+    if result not in ("known", "missed"):
+        abort(400)
+
+    review = FlashcardReview.query.filter_by(
+        user_id=current_user.id,
+        flashcard_id=card.id,
+    ).first()
+
+    if review is None:
+        review = FlashcardReview(
+            user_id=current_user.id,
+            flashcard_id=card.id,
+            review_count=0,
+            known_count=0,
+            missed_count=0,
+        )
+        db.session.add(review)
+
+    review.review_count += 1
+
+    if result == "known":
+        review.known_count += 1
+        review_state["known"] += 1
+    else:
+        review.missed_count += 1
+        review_state["missed"] += 1
+
+    review.last_result = result
+    review.last_reviewed_at = datetime.now(timezone.utc)
+
+    review_state["index"] = index + 1
+    session[session_key] = review_state
+    session.modified = True
+
+    db.session.commit()
+
+    return redirect(
+        url_for(
+            "study.review_flashcards",
+            deck_id=deck.id,
+            index=index + 1,
+        )
+    )
+    
+@bp.post("/flashcards/<deck_id>/cards/new")
+def new_flashcard(deck_id):
+    deck = _deck(deck_id)
+    form = FlashcardForm()
+
+    if form.validate_on_submit():
+        card = Flashcard(
+            deck_id=deck.id,
+            question=form.question.data.strip(),
+            answer=form.answer.data.strip(),
+        )
+
+        db.session.add(card)
+        db.session.commit()
+
+        flash("Flashcard added.", "success")
+
+        return redirect(
+            url_for("study.flashcard_detail", deck_id=deck.id)
+        )
+
+    return render_template(
+        "pages/study/flashcard_detail.html",
+        deck=deck,
+        form=form,
+    )
+
+
+@bp.route(
+    "/flashcards/<deck_id>/cards/<card_id>/edit",
+    methods=["GET", "POST"],
+)
+def edit_flashcard(deck_id, card_id):
+    deck = _deck(deck_id)
+    card = _flashcard(deck, card_id)
+    form = FlashcardForm()
+
+    if form.validate_on_submit():
+        card.question = form.question.data.strip()
+        card.answer = form.answer.data.strip()
+
+        db.session.commit()
+
+        flash("Flashcard updated.", "success")
+
+        return redirect(
+            url_for("study.flashcard_detail", deck_id=deck.id)
+        )
+
+    if request.method == "GET":
+        form.question.data = card.question
+        form.answer.data = card.answer
+
+    return render_template(
+        "pages/study/flashcard_edit.html",
+        deck=deck,
+        card=card,
+        form=form,
+    )
+
+
+@bp.post(
+    "/flashcards/<deck_id>/cards/<card_id>/delete"
+)
+def delete_flashcard(deck_id, card_id):
+    deck = _deck(deck_id)
+    card = _flashcard(deck, card_id)
+
+    db.session.delete(card)
+    db.session.commit()
+
+    flash("Flashcard deleted.", "success")
+
+    return redirect(
+        url_for("study.flashcard_detail", deck_id=deck.id)
     )

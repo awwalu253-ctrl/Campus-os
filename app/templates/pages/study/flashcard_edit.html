@@ -1,0 +1,60 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Edit Flashcard · {{ deck.title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page study-card-editor-redesign">
+
+  <a class="fc-back-link"
+     href="{{ url_for('study.flashcard_detail', deck_id=deck.id) }}">
+    <span aria-hidden="true">←</span> Back to {{ deck.title }}
+  </a>
+
+  <header class="fc-editor-hero">
+    <p class="fc-eyebrow">REFINE YOUR REVISION</p>
+    <h1>Edit flashcard</h1>
+    <p>Make your question clearer and your answer easier to remember.</p>
+  </header>
+
+  <section class="fc-editor-panel">
+    <div class="fc-panel-heading">
+      <div>
+        <p class="fc-eyebrow">CARD CONTENT</p>
+        <h2>Update your card</h2>
+      </div>
+      <span class="fc-step-number">EDIT</span>
+    </div>
+
+    <form class="fc-form" method="POST">
+      {{ form.hidden_tag() }}
+
+      <div class="fc-field">
+        {{ form.question.label }}
+        {{ form.question(rows=4, placeholder="Enter the question...") }}
+        {% for error in form.question.errors %}
+          <small class="fc-error">{{ error }}</small>
+        {% endfor %}
+      </div>
+
+      <div class="fc-field">
+        {{ form.answer.label }}
+        {{ form.answer(rows=5, placeholder="Enter the answer...") }}
+        {% for error in form.answer.errors %}
+          <small class="fc-error">{{ error }}</small>
+        {% endfor %}
+      </div>
+
+      <div class="fc-editor-actions">
+        {{ form.submit(class="fc-primary-button") }}
+        <a class="fc-secondary-button"
+           href="{{ url_for('study.flashcard_detail', deck_id=deck.id) }}">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </section>
+
+</section>
+{% endblock %}

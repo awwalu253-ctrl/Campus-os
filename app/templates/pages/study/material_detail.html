@@ -1,0 +1,78 @@
+
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}{{ material.title }} · Study{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page study-material-page">
+
+  <a class="material-back"
+     href="{{ url_for('study.course_detail', course_id=course.id) }}">
+    <span aria-hidden="true">←</span>
+    Back to {{ course.title }}
+  </a>
+
+  <header class="material-hero">
+    <div>
+      <span class="material-kicker">{{ course.course_code or 'STUDY NOTE' }}</span>
+      <span class="material-label">PERSONAL STUDY MATERIAL</span>
+      <h1>{{ material.title }}</h1>
+      <p>
+        Part of your {{ course.title }} workspace.
+        Saved {{ material.created_at.strftime('%d %b %Y') }}.
+      </p>
+    </div>
+    <div class="material-hero-mark" aria-hidden="true">
+      <span>NOTE</span>
+      <strong>01</strong>
+    </div>
+  </header>
+
+  <article class="material-document">
+    <div class="material-document-heading">
+      <div>
+        <span class="material-kicker">YOUR NOTES</span>
+        <h2>{{ material.title }}</h2>
+      </div>
+      <span class="material-document-date">
+        {{ material.created_at.strftime('%d %b %Y') }}
+      </span>
+    </div>
+
+    <div class="material-document-content">{{ material.content }}</div>
+
+    <footer class="material-document-footer">
+      <span>END OF NOTE</span>
+      <span>{{ course.course_code or course.title }}</span>
+    </footer>
+  </article>
+
+  <div class="material-actions">
+    <a class="material-edit-action"
+       href="{{ url_for(
+         'study.edit_material',
+         course_id=course.id,
+         material_id=material.id
+       ) }}">
+      <span aria-hidden="true">✎</span>
+      Edit note
+    </a>
+
+    <form method="post"
+          action="{{ url_for(
+            'study.delete_material',
+            course_id=course.id,
+            material_id=material.id
+          ) }}"
+          onsubmit="return confirm('Are you sure you want to delete this note? This cannot be undone.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="material-delete-action" type="submit">
+        Delete note
+      </button>
+    </form>
+  </div>
+
+</section>
+{% endblock %}

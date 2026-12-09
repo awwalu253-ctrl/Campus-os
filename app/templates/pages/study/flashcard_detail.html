@@ -1,0 +1,132 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}{{ deck.title }} · Flashcards{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page study-deck-detail-redesign">
+
+  <a class="fc-back-link"
+     href="{{ url_for('study.flashcard_decks', course_id=deck.course_id) }}">
+    <span aria-hidden="true">←</span> Back to flashcard decks
+  </a>
+
+  <header class="fc-detail-hero">
+    <div class="fc-detail-hero-copy">
+      <p class="fc-eyebrow">FLASHCARD DECK</p>
+      <h1>{{ deck.title }}</h1>
+      {% if deck.description %}
+        <p>{{ deck.description }}</p>
+      {% else %}
+        <p>Your questions and answers, ready for revision.</p>
+      {% endif %}
+    </div>
+
+    <div class="fc-detail-total">
+      <strong>{{ deck.cards|length }}</strong>
+      <span>Cards in this deck</span>
+    </div>
+  </header>
+
+  {% if deck.cards %}
+    <section class="fc-review-callout">
+      <div>
+        <p class="fc-eyebrow">READY TO TEST YOURSELF?</p>
+        <h2>How much can you remember?</h2>
+        <p>Try recalling each answer before revealing it.</p>
+      </div>
+      <a class="fc-primary-button"
+         href="{{ url_for('study.review_flashcards', deck_id=deck.id) }}">
+        Start reviewing <span aria-hidden="true">→</span>
+      </a>
+    </section>
+  {% endif %}
+
+  <section class="fc-add-card-panel">
+    <div class="fc-panel-heading">
+      <div>
+        <p class="fc-eyebrow">EXPAND YOUR DECK</p>
+        <h2>Add a flashcard</h2>
+      </div>
+      <span class="fc-step-number">01</span>
+    </div>
+
+    <form class="fc-form"
+          method="POST"
+          action="{{ url_for('study.new_flashcard', deck_id=deck.id) }}">
+
+      {{ form.hidden_tag() }}
+
+      <div class="fc-field">
+        {{ form.question.label }}
+        {{ form.question(rows=3, placeholder="Write a question or concept to remember...") }}
+        {% for error in form.question.errors %}
+          <small class="fc-error">{{ error }}</small>
+        {% endfor %}
+      </div>
+
+      <div class="fc-field">
+        {{ form.answer.label }}
+        {{ form.answer(rows=4, placeholder="Write the answer or explanation...") }}
+        {% for error in form.answer.errors %}
+          <small class="fc-error">{{ error }}</small>
+        {% endfor %}
+      </div>
+
+      {{ form.submit(class="fc-primary-button") }}
+    </form>
+  </section>
+
+  <section class="fc-card-library">
+    <div class="fc-library-heading">
+      <div>
+        <p class="fc-eyebrow">DECK CONTENTS</p>
+        <h2>Your cards</h2>
+      </div>
+      <span class="fc-count-pill">{{ deck.cards|length }} cards</span>
+    </div>
+
+    {% if deck.cards %}
+      <div class="fc-question-list">
+        {% for card in deck.cards %}
+          <article class="fc-question-card">
+            <div class="fc-question-top">
+              <span class="fc-card-index">CARD {{ loop.index }}</span>
+              <span class="fc-card-label">QUESTION</span>
+            </div>
+
+            <h3>{{ card.question }}</h3>
+
+            <div class="fc-answer-block">
+              <span class="fc-card-label">ANSWER</span>
+              <p>{{ card.answer }}</p>
+            </div>
+
+            <div class="fc-card-actions">
+              <a class="fc-secondary-button"
+                 href="{{ url_for('study.edit_flashcard', deck_id=deck.id, card_id=card.id) }}">
+                Edit card
+              </a>
+
+              <form method="POST"
+                    action="{{ url_for('study.delete_flashcard', deck_id=deck.id, card_id=card.id) }}"
+                    onsubmit="return confirm('Delete this flashcard?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="fc-delete-button" type="submit">Delete</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="fc-empty-state">
+        <div class="fc-empty-symbol" aria-hidden="true">Q/A</div>
+        <h3>No cards in this deck yet</h3>
+        <p>Add your first question and answer using the form above.</p>
+      </div>
+    {% endif %}
+  </section>
+
+</section>
+{% endblock %}

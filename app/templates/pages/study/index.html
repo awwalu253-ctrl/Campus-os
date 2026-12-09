@@ -1,63 +1,110 @@
+
 {% extends "layouts/app_shell.html" %}
-{% block title %}Study · Campus OS{% endblock %}
+
+{% block title %}Study | Campus OS{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
-<section class="study-page">
-  <header class="study-header">
-    <div>
-      <p class="study-eyebrow">YOUR ACADEMIC WORKSPACE</p>
-      <h1>Study</h1>
-      <p>Keep your courses, notes and study sessions organised.</p>
-      <a class="btn btn--secondary" href="{{ url_for('study.planner') }}">
-        Study Planner
-      </a>
+
+<section class="study-page study-dashboard">
+
+  <header class="study-dashboard-hero">
+    <div class="study-dashboard-hero-content">
+      <span class="study-eyebrow">YOUR LEARNING SPACE</span>
+      <h1>Make progress, <span>one session at a time.</span></h1>
+      <p>Everything you need to stay organised, focused and ahead of your coursework.</p>
+
+      <div class="study-hero-actions">
+        <a class="study-button study-button--light" href="{{ url_for('study.planner') }}">
+          Open study planner
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="study-hero-link" href="#study-courses">Explore courses</a>
+      </div>
+    </div>
+
+    <div class="study-hero-decoration" aria-hidden="true">
+      <div class="study-hero-orbit study-hero-orbit--outer"></div>
+      <div class="study-hero-orbit study-hero-orbit--inner"></div>
+      <div class="study-hero-symbol">S</div>
+      <span class="study-hero-caption">LEARN · PRACTISE · GROW</span>
     </div>
   </header>
 
-  <div class="study-stats">
-    <article class="study-stat"><span>Courses</span><strong>{{ courses|length }}</strong></article>
-    <article class="study-stat"><span>Sessions completed</span><strong>{{ completed }}</strong></article>
-    <article class="study-stat"><span>Study time</span><strong>{{ (total_minutes // 60) }}h {{ (total_minutes % 60)
-        }}m</strong></article>
-  </div>
-
-
-  <!-- Study Progress Overview -->
-  <section class="study-analytics">
-    <div class="study-analytics-heading">
+  <!-- Overview -->
+  <section class="study-overview">
+    <div class="study-overview-heading">
       <div>
-        <p class="study-eyebrow">YOUR PROGRESS</p>
-        <h2>Study progress</h2>
-        <p>Track your academic work and study consistency.</p>
+        <span class="study-eyebrow">YOUR OVERVIEW</span>
+        <h2>Your study at a glance</h2>
+      </div>
+      <span class="study-overview-note">A snapshot of your activity</span>
+    </div>
+
+    <div class="study-stats">
+      <article class="study-stat">
+        <span class="study-stat-icon">01</span>
+        <span class="study-stat-label">Courses</span>
+        <strong>{{ courses|length }}</strong>
+        <small>Learning spaces</small>
+      </article>
+
+      <article class="study-stat">
+        <span class="study-stat-icon">02</span>
+        <span class="study-stat-label">Sessions completed</span>
+        <strong>{{ completed }}</strong>
+        <small>Completed sessions</small>
+      </article>
+
+      <article class="study-stat study-stat--featured">
+        <span class="study-stat-icon">03</span>
+        <span class="study-stat-label">Total study time</span>
+        <strong>{{ total_minutes // 60 }}<small>h</small> {{ total_minutes % 60 }}<small>m</small></strong>
+        <small>Time invested in learning</small>
+      </article>
+    </div>
+  </section>
+
+  <!-- Analytics -->
+  <section class="study-analytics">
+
+    <div class="study-section-intro">
+      <div>
+        <span class="study-eyebrow">THE BIGGER PICTURE</span>
+        <h2>Your progress</h2>
+        <p>Small, consistent steps add up. Here's how you're doing.</p>
       </div>
     </div>
 
     <div class="study-analytics-summary">
-      <article class="study-analytics-card">
-        <span>Course tasks completed</span>
+      <article class="study-insight-card">
+        <div class="study-insight-top">
+          <span>Course tasks completed</span>
+          <span class="study-insight-mark">A</span>
+        </div>
         <strong>{{ assignment_completed }}</strong>
         <small>{{ assignment_pending }} remaining</small>
       </article>
 
-      <article class="study-analytics-card">
-        <span>This week's study time</span>
-        <strong>
-          {{ weekly_total_minutes // 60 }}h {{ weekly_total_minutes % 60 }}m
-        </strong>
+      <article class="study-insight-card study-insight-card--green">
+        <div class="study-insight-top">
+          <span>This week's study time</span>
+          <span class="study-insight-mark">B</span>
+        </div>
+        <strong>{{ weekly_total_minutes // 60 }}h {{ weekly_total_minutes % 60 }}m</strong>
         <small>Based on completed study sessions</small>
       </article>
     </div>
 
-    <!-- Weekly Activity -->
-    <section class="card card--pad-lg study-analytics-panel">
-      <div class="study-analytics-panel-heading">
+    <!-- Weekly activity -->
+    <section class="study-panel study-analytics-panel">
+      <div class="study-panel-heading">
         <div>
-          <h2>Weekly activity</h2>
+          <span class="study-panel-kicker">YOUR CONSISTENCY</span>
+          <h3>Weekly activity</h3>
           <p>Your completed study time from Monday to Sunday.</p>
         </div>
-        <span class="study-analytics-total">
-          {{ weekly_total_minutes }} min
-        </span>
+        <span class="study-analytics-total">{{ weekly_total_minutes }} min</span>
       </div>
 
       <div class="study-activity-chart">
@@ -72,22 +119,25 @@
             <span class="study-activity-value">{{ day.minutes }}m</span>
             {% endif %}
 
-            <div class="study-activity-bar {% if day.date == today %}study-activity-bar--today{% endif %}"
-              style="height: {{ bar_height }}%;" role="img" aria-label="{{ day.label }}: {{ day.minutes }} minutes">
+            <div
+              class="study-activity-bar {% if day.date == today %}study-activity-bar--today{% endif %}"
+              style="height: {{ bar_height }}%;"
+              role="img"
+              aria-label="{{ day.label }}: {{ day.minutes }} minutes">
             </div>
           </div>
-
           <span class="study-activity-label">{{ day.label }}</span>
         </div>
         {% endfor %}
       </div>
     </section>
 
-    <!-- Course Progress -->
-    <section class="card card--pad-lg study-analytics-panel">
-      <div class="study-analytics-panel-heading">
+    <!-- Per-course progress -->
+    <section class="study-panel study-analytics-panel">
+      <div class="study-panel-heading">
         <div>
-          <h2>Course progress</h2>
+          <span class="study-panel-kicker">BY COURSE</span>
+          <h3>Course progress</h3>
           <p>Review your sessions and tasks for each course.</p>
         </div>
       </div>
@@ -101,16 +151,16 @@
               <strong>{{ item.course.title }}</strong>
               <small>{{ item.course.course_code or 'COURSE' }}</small>
             </div>
+            <a class="study-progress-link" href="{{ url_for('study.course_detail', course_id=item.course.id) }}">
+              Open course →
+            </a>
           </div>
 
           <div class="study-progress-metric">
             <div>
               <span>Study sessions</span>
-              <strong>
-                {{ item.sessions_completed }}/{{ item.sessions_total }}
-              </strong>
+              <strong>{{ item.sessions_completed }}/{{ item.sessions_total }}</strong>
             </div>
-
             <progress value="{{ item.session_percent }}" max="100"
               aria-label="{{ item.course.title }} study sessions completed"></progress>
           </div>
@@ -118,90 +168,126 @@
           <div class="study-progress-metric">
             <div>
               <span>Course tasks</span>
-              <strong>
-                {{ item.tasks_completed }}/{{ item.tasks_total }}
-              </strong>
+              <strong>{{ item.tasks_completed }}/{{ item.tasks_total }}</strong>
             </div>
-
             <progress value="{{ item.task_percent }}" max="100"
               aria-label="{{ item.course.title }} course tasks completed"></progress>
           </div>
-
-          <a class="study-progress-link" href="{{ url_for('study.course_detail', course_id=item.course.id) }}">
-            Open course
-          </a>
         </article>
         {% endfor %}
       </div>
       {% else %}
       <div class="study-empty">
-        <strong>No course progress yet</strong>
-        <p>Add a course and start scheduling study sessions to track your progress.</p>
+        <strong>Your progress starts here.</strong>
+        <p>Add a course and schedule your first study session to begin tracking your activity.</p>
       </div>
       {% endif %}
     </section>
+
   </section>
-  <div class="study-layout">
-    <section class="card card--pad-lg">
-      <div class="study-section-heading">
+
+  <!-- Courses and course creation -->
+  <section class="study-dashboard-lower" id="study-courses">
+
+    <div class="study-panel study-courses-panel">
+      <div class="study-panel-heading">
         <div>
-          <h2>Your courses</h2>
-          <p>Build your personal course list.</p>
+          <span class="study-panel-kicker">YOUR ACADEMICS</span>
+          <h3>Your courses</h3>
+          <p>All your learning spaces, in one place.</p>
         </div>
+        <span class="study-panel-count">{{ courses|length }}</span>
       </div>
+
       {% if courses %}
       <div class="study-course-list">
         {% for course in courses %}
         <a class="study-course" href="{{ url_for('study.course_detail', course_id=course.id) }}">
           <span class="study-course__code">{{ course.course_code or 'COURSE' }}</span>
-          <span class="study-course__main"><strong>{{ course.title }}</strong><small>{{ course.description or 'Open
-              course workspace' }}</small></span>
-          <span class="study-course__arrow">›</span>
+          <span class="study-course__main">
+            <strong>{{ course.title }}</strong>
+            <small>{{ course.description or 'Open your course workspace' }}</small>
+          </span>
+          <span class="study-course__arrow" aria-hidden="true">↗</span>
         </a>
         {% endfor %}
       </div>
       {% else %}
-      <div class="study-empty"><strong>No courses yet</strong>
-        <p>Add your first course to start organising your studies.</p>
+      <div class="study-empty">
+        <strong>No courses yet</strong>
+        <p>Add your first course to create your personal academic workspace.</p>
       </div>
       {% endif %}
-    </section>
+    </div>
 
-    <aside class="card card--pad-lg">
-      <h2>Add a course</h2>
+    <aside class="study-panel study-create-panel">
+      <span class="study-panel-kicker">GET STARTED</span>
+      <h3>Add a course</h3>
+      <p>Create a space for your notes, assignments, sessions and flashcards.</p>
+
       <form class="study-form" method="post" action="{{ url_for('study.new_course') }}">
         {{ form.hidden_tag() }}
-        <label>{{ form.title.label }}{{ form.title(placeholder="e.g. Introduction to Accounting") }}</label>
-        <label>{{ form.course_code.label }}{{ form.course_code(placeholder="e.g. ACC 101") }}</label>
-        <label>{{ form.description.label }}{{ form.description(rows=3, placeholder="Optional course details") }}</label>
-        {{ form.submit(class="btn btn--primary") }}
+
+        <label>
+          {{ form.title.label }}
+          {{ form.title(placeholder="e.g. Introduction to Accounting") }}
+        </label>
+
+        <label>
+          {{ form.course_code.label }}
+          {{ form.course_code(placeholder="e.g. ACC 101") }}
+        </label>
+
+        <label>
+          {{ form.description.label }}
+          {{ form.description(rows=3, placeholder="Optional course details") }}
+        </label>
+
+        {{ form.submit(class="study-button study-button--primary") }}
       </form>
     </aside>
-  </div>
 
+  </section>
 
-  <section class="card card--pad-lg study-upcoming">
-    <h2>Upcoming study sessions</h2>
+  <!-- Upcoming sessions -->
+  <section class="study-panel study-upcoming">
+    <div class="study-panel-heading">
+      <div>
+        <span class="study-panel-kicker">WHAT'S NEXT</span>
+        <h3>Upcoming study sessions</h3>
+        <p>Your next scheduled learning activities.</p>
+      </div>
+      <a class="study-progress-link" href="{{ url_for('study.planner') }}">View planner →</a>
+    </div>
 
     {% if sessions %}
-    {% for session in sessions %}
-    <a class="study-session-row study-session-link"
-      href="{{ url_for('study.course_detail', course_id=session.course_id) }}">
-      <div>
-        <strong>{{ session.title }}</strong>
-        <small>
-          {{ session.course.title }} &middot;
-          {{ session.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}
-        </small>
-      </div>
-      <span class="study-session-status">
-        {{ session.duration_minutes }} min
-      </span>
-    </a>
-    {% endfor %}
+    <div class="study-upcoming-list">
+      {% for session in sessions %}
+      <a class="study-session-row study-session-link"
+        href="{{ url_for('study.course_detail', course_id=session.course_id) }}">
+        <span class="study-session-date">
+          {{ session.scheduled_at.strftime('%d') }}
+          <small>{{ session.scheduled_at.strftime('%b') }}</small>
+        </span>
+        <span class="study-session-details">
+          <strong>{{ session.title }}</strong>
+          <small>
+            {{ session.course.title }} ·
+            {{ session.scheduled_at.strftime('%I:%M %p') }}
+          </small>
+        </span>
+        <span class="study-session-status">{{ session.duration_minutes }} min</span>
+        <span class="study-course__arrow" aria-hidden="true">↗</span>
+      </a>
+      {% endfor %}
+    </div>
     {% else %}
-    <p class="study-muted">No upcoming sessions. Schedule one from any course.</p>
+    <div class="study-empty study-empty--compact">
+      <strong>No upcoming sessions</strong>
+      <p>Schedule a session from any course to see it here.</p>
+    </div>
     {% endif %}
   </section>
+
 </section>
 {% endblock %}

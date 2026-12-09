@@ -1,0 +1,170 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Review {{ deck.title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page study-review-redesign">
+
+  <a class="fc-back-link"
+     href="{{ url_for('study.flashcard_detail', deck_id=deck.id) }}">
+    <span aria-hidden="true">←</span> Back to deck
+  </a>
+
+  <header class="fc-review-header">
+    <p class="fc-eyebrow">FOCUS SESSION</p>
+    <h1>{{ deck.title }}</h1>
+    <p>Think through the answer before you reveal it.</p>
+  </header>
+
+  {% if finished %}
+
+    <section class="fc-completion-panel">
+      <div class="fc-completion-mark" aria-hidden="true">✓</div>
+      <p class="fc-eyebrow">SESSION COMPLETE</p>
+      <h2>Review finished.</h2>
+      <p class="fc-completion-description">
+        You've reached the end of this review session. Here's how you did.
+      </p>
+
+      <div class="fc-review-stats">
+        <div>
+          <strong>{{ known_count }}</strong>
+          <span>Known</span>
+        </div>
+        <div>
+          <strong>{{ missed_count }}</strong>
+          <span>Needs review</span>
+        </div>
+        <div>
+          <strong>{{ known_count + missed_count }}</strong>
+          <span>Reviewed</span>
+        </div>
+      </div>
+
+      <div class="fc-completion-actions">
+        <a class="fc-primary-button"
+           href="{{ url_for('study.review_flashcards', deck_id=deck.id) }}">
+          Review again
+        </a>
+        <a class="fc-secondary-button"
+           href="{{ url_for('study.flashcard_detail', deck_id=deck.id) }}">
+          Back to cards
+        </a>
+      </div>
+    </section>
+
+  {% elif card %}
+
+    <div class="fc-review-progress">
+      <div class="fc-progress-label">
+        <span>YOUR PROGRESS</span>
+        <strong>Card {{ index + 1 }} of {{ total }}</strong>
+      </div>
+
+      <div class="fc-progress-track">
+        <div class="fc-progress-fill"
+             style="width: {{ ((index + 1) / total * 100)|round|int }}%">
+        </div>
+      </div>
+
+      <span class="fc-progress-percent">
+        {{ ((index + 1) / total * 100)|round|int }}% completed
+      </span>
+    </div>
+
+    <article class="fc-review-card">
+
+      <div class="fc-review-card-top">
+        <span class="fc-review-tag">QUESTION</span>
+        <span class="fc-review-card-number">
+          {{ index + 1 }} / {{ total }}
+        </span>
+      </div>
+
+      <h2>{{ card.question }}</h2>
+
+      <div id="flashcard-review-answer"
+           class="fc-review-answer"
+           hidden>
+        <span class="fc-review-tag">ANSWER</span>
+        <p>{{ card.answer }}</p>
+      </div>
+
+      <button type="button"
+              id="flashcard-reveal-button"
+              class="fc-reveal-button">
+        Reveal answer <span aria-hidden="true">↓</span>
+      </button>
+
+      <form method="POST"
+            action="{{ url_for('study.submit_flashcard_review', deck_id=deck.id, card_id=card.id) }}"
+            class="fc-rating-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="index" value="{{ index }}">
+
+        <button type="submit"
+                name="result"
+                value="missed"
+                class="fc-rating-missed"
+                disabled>
+          <span aria-hidden="true">↻</span>
+          Needs review
+        </button>
+
+        <button type="submit"
+                name="result"
+                value="known"
+                class="fc-rating-known"
+                disabled>
+          <span aria-hidden="true">✓</span>
+          I knew it
+        </button>
+      </form>
+
+    </article>
+
+    <p class="fc-review-hint">
+      Be honest with your rating. It helps you identify what needs more practice.
+    </p>
+
+  {% else %}
+
+    <div class="fc-empty-state fc-review-empty">
+      <div class="fc-empty-symbol" aria-hidden="true">Q/A</div>
+      <h3>No flashcards to review</h3>
+      <p>Add some cards to this deck before starting a review session.</p>
+      <a class="fc-primary-button"
+         href="{{ url_for('study.flashcard_detail', deck_id=deck.id) }}">
+        Add flashcards
+      </a>
+    </div>
+
+  {% endif %}
+
+</section>
+
+{% if card %}
+<script>
+  (() => {
+    const revealButton = document.getElementById("flashcard-reveal-button");
+    const answer = document.getElementById("flashcard-review-answer");
+    const ratingButtons = document.querySelectorAll(".fc-rating-form button");
+
+    if (!revealButton || !answer) return;
+
+    revealButton.addEventListener("click", () => {
+      answer.hidden = false;
+      revealButton.hidden = true;
+
+      ratingButtons.forEach((button) => {
+        button.disabled = false;
+      });
+    });
+  })();
+</script>
+{% endif %}
+
+{% endblock %}

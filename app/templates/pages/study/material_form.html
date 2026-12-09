@@ -1,0 +1,57 @@
+
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Edit {{ material.title }} · Study{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page">
+  <a class="study-back"
+    href="{{ url_for(
+      'study.material_detail',
+      course_id=course.id,
+      material_id=material.id
+    ) }}">
+    ← Back to note
+  </a>
+
+  <section class="card card--pad-lg">
+    <h1>Edit study note</h1>
+    <p class="study-muted">Update your saved course notes.</p>
+
+    <form class="study-form" method="post">
+      {{ form.hidden_tag() }}
+
+      <label>
+        {{ form.title.label }}
+        {{ form.title(placeholder="Note title") }}
+        {% for error in form.title.errors %}
+        <small class="study-form__error">{{ error }}</small>
+        {% endfor %}
+      </label>
+
+      <label>
+        {{ form.content.label }}
+        {{ form.content(rows=16, placeholder="Write your notes here...") }}
+        {% for error in form.content.errors %}
+        <small class="study-form__error">{{ error }}</small>
+        {% endfor %}
+      </label>
+
+      <div class="study-material-detail__actions">
+        {{ form.submit(class="btn btn--primary", value="Save changes") }}
+
+        <a class="btn btn--secondary"
+          href="{{ url_for(
+            'study.material_detail',
+            course_id=course.id,
+            material_id=material.id
+          ) }}">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </section>
+</section>
+{% endblock %}

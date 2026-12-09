@@ -1,86 +1,83 @@
 {% extends "layouts/app_shell.html" %}
 {% block title %}{{ course.title }} · Study{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/tasks.css') }}">
-<section class="study-page">
-  <a class="study-back" href="{{ url_for('study.index') }}">← Back to Study</a>
-  <header class="study-header">
-    <div>
-      <p class="study-eyebrow">{{ course.course_code or 'YOUR COURSE' }}</p>
+
+<section class="study-page study-course-page">
+
+  <a class="study-course-back" href="{{ url_for('study.index') }}">
+    <span aria-hidden="true">←</span> Back to Study
+  </a>
+
+  <!-- Course header -->
+  <header class="study-course-hero">
+    <div class="study-course-hero__content">
+      <span class="study-course-code">{{ course.course_code or 'YOUR COURSE' }}</span>
       <h1>{{ course.title }}</h1>
-      <p>{{ course.description or 'Your notes and study sessions for this course.' }}</p>
+      <p>{{ course.description or 'Your dedicated workspace for notes, assignments and study sessions.' }}</p>
+    </div>
+
+    <div class="study-course-hero__mark" aria-hidden="true">
+      <span>01</span>
+      <div></div>
     </div>
   </header>
 
-  <div class="study-layout">
-    <section class="card card--pad-lg">
-      <h2>Study notes</h2>
-      {% if materials %}
-      {% for material in materials %}
-      <article class="study-note">
-        <h3>{{ material.title }}</h3>
-        <p>{{ material.content }}</p>
-        <small>Saved {{ material.created_at.strftime('%d %b %Y') }}</small>
-      </article>
-      {% endfor %}
-      {% else %}
-      <div class="study-empty"><strong>No notes saved</strong>
-        <p>Add your first set of notes for this course.</p>
-      </div>
-      {% endif %}
-    </section>
+  <!-- Flashcards -->
+  <section class="study-course-flashcards">
+    <div>
+      <span class="study-course-kicker">ACTIVE RECALL</span>
+      <h2>Remember more. Revise smarter.</h2>
+      <p>Create revision decks and test how well you remember this course.</p>
+    </div>
 
-    <aside class="card card--pad-lg">
-      <h2>Add study notes</h2>
-      <form class="study-form" method="post" action="{{ url_for('study.new_material', course_id=course.id) }}">
-        {{ material_form.hidden_tag() }}
-        <label>{{ material_form.title.label }}{{ material_form.title(placeholder="e.g. Week 1 — Introduction")
-          }}</label>
-        <label>{{ material_form.content.label }}{{ material_form.content(rows=7, placeholder="Write or paste your notes
-          here...") }}</label>
-        {{ material_form.submit(class="btn btn--primary") }}
-      </form>
-    </aside>
-  </div>
+    <a class="study-course-action study-course-action--dark"
+       href="{{ url_for('study.flashcard_decks', course_id=course.id) }}">
+      Open flashcards <span>→</span>
+    </a>
+  </section>
 
-
-
-  <section class="card card--pad-lg study-upcoming">
-    <div class="study-section-heading">
+  <!-- Assignment overview -->
+  <section class="study-course-section">
+    <div class="study-course-section-heading">
       <div>
+        <span class="study-course-kicker">COURSEWORK</span>
         <h2>Assignments and deadlines</h2>
-        <p>Coursework, projects, readings and exams for this course.</p>
+        <p>Keep track of everything you need to complete.</p>
       </div>
-      <a class="btn btn--primary" href="{{ url_for('study.new_assignment', course_id=course.id) }}">
-        Add assignment
+
+      <a class="study-course-action study-course-action--light"
+         href="{{ url_for('study.new_assignment', course_id=course.id) }}">
+        + Add assignment
       </a>
     </div>
 
-    <div class="study-layout">
-      <article class="card card--pad-lg">
-        <p class="study-eyebrow">TOTAL ASSIGNMENTS</p>
-        <h2>{{ assignment_summary.total }}</h2>
+    <div class="study-course-stats">
+      <article class="study-course-stat">
+        <span>Total assignments</span>
+        <strong>{{ assignment_summary.total }}</strong>
       </article>
 
-      <article class="card card--pad-lg">
-        <p class="study-eyebrow">PENDING</p>
-        <h2>{{ assignment_summary.pending }}</h2>
+      <article class="study-course-stat">
+        <span>Pending</span>
+        <strong>{{ assignment_summary.pending }}</strong>
       </article>
 
-      <article class="card card--pad-lg">
-        <p class="study-eyebrow">COMPLETED</p>
-        <h2>{{ assignment_summary.completed }}</h2>
+      <article class="study-course-stat">
+        <span>Completed</span>
+        <strong>{{ assignment_summary.completed }}</strong>
       </article>
 
-      <article class="card card--pad-lg">
-        <p class="study-eyebrow">OVERDUE</p>
-        <h2>{{ assignment_summary.overdue }}</h2>
+      <article class="study-course-stat study-course-stat--overdue">
+        <span>Overdue</span>
+        <strong>{{ assignment_summary.overdue }}</strong>
       </article>
     </div>
 
     {% if assignments %}
-    <ul class="tasks-list">
+    <ul class="tasks-list study-course-task-list">
       {% for task in assignments %}
       <li class="tasks-item {% if task.completed_at %}is-completed{% endif %}">
         <div class="tasks-item__main">
@@ -96,41 +93,37 @@
           {% endif %}
 
           <div class="tasks-item__meta">
-            <span class="tasks-status">
-              {{ task.category|capitalize }}
-            </span>
+            <span class="tasks-status">{{ task.category|capitalize }}</span>
 
             <span class="tasks-status">
               {% if task.due_at %}
-              Due {{ task.due_at.strftime('%d %b %Y') }}
-              {% if task.due_time %}
-              at {{ task.due_time.strftime('%I:%M %p') }}
-              {% endif %}
+                Due {{ task.due_at.strftime('%d %b %Y') }}
+                {% if task.due_time %}
+                  at {{ task.due_time.strftime('%I:%M %p') }}
+                {% endif %}
               {% else %}
-              No deadline
+                No deadline
               {% endif %}
             </span>
 
             {% if task.completed_at %}
-            <span class="tasks-status tasks-status--completed">
-              Completed
-            </span>
-            {% elif task.due_at and task.due_at < today %} <span class="tasks-status tasks-status--overdue">
-              Overdue
-              </span>
-              {% else %}
+              <span class="tasks-status tasks-status--completed">Completed</span>
+            {% elif task.due_at and task.due_at < today %}
+              <span class="tasks-status tasks-status--overdue">Overdue</span>
+            {% else %}
               <span class="tasks-status">Pending</span>
-              {% endif %}
+            {% endif %}
           </div>
         </div>
 
         <div class="tasks-item__actions">
-          <a class="btn btn--secondary" href="{{ url_for('tasks.edit', task_id=task.id) }}">
+          <a class="btn btn--secondary"
+             href="{{ url_for('tasks.edit', task_id=task.id) }}">
             Edit
           </a>
 
           <form method="post"
-            action="{{ url_for('tasks.uncomplete' if task.completed_at else 'tasks.complete', task_id=task.id) }}">
+                action="{{ url_for('tasks.uncomplete' if task.completed_at else 'tasks.complete', task_id=task.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn--secondary" type="submit">
               {{ 'Reopen' if task.completed_at else 'Complete' }}
@@ -141,50 +134,130 @@
       {% endfor %}
     </ul>
     {% else %}
-    <div class="study-empty">
+    <div class="study-course-empty">
       <strong>No assignments yet</strong>
       <p>Add coursework, projects or exam deadlines for this course.</p>
     </div>
     {% endif %}
   </section>
 
+  <!-- Notes and session planner -->
+  <div class="study-course-workspace">
 
-
-  <div class="study-layout study-session-layout">
-    <section class="card card--pad-lg">
-      <h2>Sessions</h2>
-      {% if sessions %}
-      {% for session in sessions %}
-      <article class="study-session-row">
+    <section class="study-course-panel">
+      <div class="study-course-panel-heading">
         <div>
-          <strong>{{ session.title }}</strong>
-          <small>{{ session.scheduled_at.strftime('%d %b %Y, %I:%M %p') }} · {{ session.duration_minutes }}
-            minutes</small>
-          <span class="study-session-status">{{ 'Completed' if session.completed_at else 'Planned' }}</span>
+          <span class="study-course-kicker">YOUR MATERIALS</span>
+          <h2>Study notes</h2>
+          <p>Save and revisit important course information.</p>
         </div>
-        <form method="post"
-          action="{{ url_for('study.reopen_session' if session.completed_at else 'study.complete_session', session_id=session.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn--secondary" type="submit">{{ 'Reopen' if session.completed_at else 'Complete'
-            }}</button>
-        </form>
-      </article>
-      {% endfor %}
+      </div>
+
+      <form class="study-course-search" method="get"
+            action="{{ url_for('study.course_detail', course_id=course.id) }}">
+        <input type="search"
+               name="q"
+               value="{{ material_query }}"
+               placeholder="Search your notes..."
+               maxlength="100"
+               aria-label="Search study notes">
+
+        <button type="submit">Search</button>
+
+        {% if material_query %}
+        <a href="{{ url_for('study.course_detail', course_id=course.id) }}">Clear</a>
+        {% endif %}
+      </form>
+
+      {% if materials %}
+      <div class="study-course-notes">
+        {% for material in materials %}
+        <article class="study-course-note">
+          <div>
+            <span class="study-course-note__date">
+              SAVED {{ material.created_at.strftime('%d %b %Y')|upper }}
+            </span>
+            <h3>{{ material.title }}</h3>
+            <p>{{ material.content|truncate(240) }}</p>
+          </div>
+
+          <a href="{{ url_for('study.material_detail', course_id=course.id, material_id=material.id) }}">
+            Read note →
+          </a>
+        </article>
+        {% endfor %}
+      </div>
+
+      {% elif material_query %}
+      <div class="study-course-empty">
+        <strong>No matching notes</strong>
+        <p>Try another search term.</p>
+      </div>
       {% else %}
-      <p class="study-muted">No sessions scheduled for this course yet.</p>
+      <div class="study-course-empty">
+        <strong>No notes saved yet</strong>
+        <p>Your course notes will appear here after you add them.</p>
+      </div>
       {% endif %}
     </section>
 
-    <aside class="card card--pad-lg">
-      <h2>Plan a session</h2>
-      <form class="study-form" method="post" action="{{ url_for('study.new_session', course_id=course.id) }}">
-        {{ session_form.hidden_tag() }}
-        <label>{{ session_form.title.label }}{{ session_form.title(placeholder="e.g. Revise lecture notes") }}</label>
-        <label>{{ session_form.scheduled_at.label }}{{ session_form.scheduled_at(type="datetime-local") }}</label>
-        <label>{{ session_form.duration_minutes.label }}{{ session_form.duration_minutes() }}</label>
-        {{ session_form.submit(class="btn btn--primary") }}
+    <aside class="study-course-panel study-course-add-panel">
+      <div>
+        <span class="study-course-kicker">QUICK CAPTURE</span>
+        <h2>Add study notes</h2>
+        <p>Capture important ideas while they're still fresh.</p>
+      </div>
+
+      <form class="study-form" method="post"
+            action="{{ url_for('study.new_material', course_id=course.id) }}">
+        {{ material_form.hidden_tag() }}
+
+        <label>
+          {{ material_form.title.label }}
+          {{ material_form.title(placeholder="e.g. Week 1 — Introduction") }}
+        </label>
+
+        <label>
+          {{ material_form.content.label }}
+          {{ material_form.content(rows=7, placeholder="Write or paste your notes here...") }}
+        </label>
+
+        {{ material_form.submit(class="study-course-submit") }}
       </form>
     </aside>
+
   </div>
+
+  <!-- Study session -->
+  <section class="study-course-session">
+    <div class="study-course-session__intro">
+      <span class="study-course-kicker">STAY CONSISTENT</span>
+      <h2>Plan your next study session</h2>
+      <p>Set aside focused time for this course and build a consistent routine.</p>
+    </div>
+
+    <form class="study-course-session-form" method="post"
+          action="{{ url_for('study.new_session', course_id=course.id) }}">
+      {{ session_form.hidden_tag() }}
+
+      <label>
+        {{ session_form.title.label }}
+        {{ session_form.title(placeholder="e.g. Revise lecture notes") }}
+      </label>
+
+      <label>
+        {{ session_form.scheduled_at.label }}
+        {{ session_form.scheduled_at(type="datetime-local") }}
+      </label>
+
+      <label>
+        {{ session_form.duration_minutes.label }}
+        {{ session_form.duration_minutes() }}
+      </label>
+
+      {{ session_form.submit(class="study-course-submit") }}
+    </form>
+  </section>
+
 </section>
 {% endblock %}

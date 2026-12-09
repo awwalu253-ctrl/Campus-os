@@ -1,0 +1,336 @@
+﻿def test_register_and_login(client):
+    r = client.post("/auth/register", data={
+        "display_name": "Awwalu Test",
+        "email": "awwalu@example.com",
+        "phone": "",
+        "password": "supersecret123",
+        "confirm": "supersecret123",
+        "accept_terms": "y",
+    }, follow_redirects=False)
+    assert r.status_code in (302, 303)
+    assert "/onboarding" in r.headers["Location"]
+
+    client.post("/auth/logout", follow_redirects=True)
+    r = client.post("/auth/login", data={
+        "email": "awwalu@example.com",
+        "password": "supersecret123",
+    }, follow_redirects=False)
+    assert r.status_code in (302, 303)
+
+
+def test_login_wrong_password(client):
+    r = client.post("/auth/login", data={
+        "email": "awwalu@example.com",
+        "password": "nope",
+    }, follow_redirects=False)
+    assert b"Invalid" in r.data
+
+
+def test_reset_token_becomes_invalid_after_password_change(app):
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        user = services.create_user(
+            email="reset-test@example.com",
+            password="supersecret123",
+            display_name="Reset Test",
+        )
+        db.session.commit()
+
+        token = services.issue_reset_token(user)
+        assert services.consume_reset_token(token) is not None
+
+        services.set_password(user, "newsecurepassword123")
+        db.session.commit()
+
+        assert services.consume_reset_token(token) is None
+
+
+def test_reset_token_rejects_invalid_token(app):
+    from app.auth import services
+
+    with app.app_context():
+        assert services.consume_reset_token("not-a-valid-token") is None
+
+def test_registration_rejects_invalid_email(client):
+    response = client.post("/auth/register", data={
+        "display_name": "Invalid Email",
+        "email": "not-an-email",
+        "phone": "",
+        "password": "supersecret123",
+        "confirm": "supersecret123",
+        "accept_terms": "y",
+    })
+
+    assert response.status_code == 200
+    assert b"Invalid email address" in response.data
+
+
+def test_registration_rejects_short_password(client):
+    response = client.post("/auth/register", data={
+        "display_name": "Short Password",
+        "email": "short-password@example.com",
+        "phone": "",
+        "password": "short123",
+        "confirm": "short123",
+        "accept_terms": "y",
+    })
+
+    assert response.status_code == 200
+    assert b"at least 10 characters" in response.data
+
+
+def test_registration_rejects_password_mismatch(client):
+    response = client.post("/auth/register", data={
+        "display_name": "Mismatch Test",
+        "email": "mismatch@example.com",
+        "phone": "",
+        "password": "supersecret123",
+        "confirm": "differentpassword",
+        "accept_terms": "y",
+    })
+
+    assert response.status_code == 200
+    assert b"Passwords must match" in response.data
+
+
+def test_reset_token_rejects_expired_token(app):
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        user = services.create_user(
+            email="expired-reset@example.com",
+            password="supersecret123",
+            display_name="Expired Reset",
+        )
+        db.session.commit()
+
+        token = services.issue_reset_token(user)
+
+        assert services.consume_reset_token(token, max_age=-1) is None
+
+
+def test_reset_token_rejects_inactive_account(app):
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        user = services.create_user(
+            email="inactive-reset@example.com",
+            password="supersecret123",
+            display_name="Inactive Reset",
+        )
+        db.session.commit()
+
+        token = services.issue_reset_token(user)
+        user.status = "suspended"
+        db.session.commit()
+
+        assert services.consume_reset_token(token) is None
+
+def test_login_normalizes_email_case(client, app):
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        services.create_user(
+            email="case-test@example.com",
+            password="supersecret123",
+            display_name="Case Test",
+        )
+        db.session.commit()
+
+    response = client.post("/auth/login", data={
+        "email": "CASE-TEST@EXAMPLE.COM",
+        "password": "supersecret123",
+    }, follow_redirects=False)
+
+    assert response.status_code in (302, 303)
+    assert "/onboarding" in response.headers["Location"]
+
+
+def test_authenticate_rejects_suspended_and_deleted_users(app):
+    from datetime import datetime, timezone
+    from app.auth import services
+    from app.extensions import db
+
+    with app.app_context():
+        suspended = services.create_user(
+            email="suspended-test@example.com",
+            password="supersecret123",
+            display_name="Suspended Test",
+        )
+        deleted = services.create_user(
+            email="deleted-test@example.com",
+            password="supersecret123",
+            display_name="Deleted Test",
+        )
+
+        suspended.status = "suspended"
+        deleted.deleted_at = datetime.now(timezone.utc)
+        db.session.commit()
+
+        assert services.authenticate(
+            "suspended-test@example.com", "supersecret123"
+        ) is None
+
+        assert services.authenticate(
+            "deleted-test@example.com", "supersecret123"
+        ) is None
+
+
+def test_safe_next_accepts_internal_path():
+    from app.auth.routes import _safe_next
+
+    assert _safe_next("/tasks") == "/tasks"
+    assert _safe_next("/campus/map?view=all") == "/campus/map?view=all"
+
+
+def test_safe_next_rejects_external_and_ambiguous_paths():
+    from app.auth.routes import _safe_next
+
+    assert _safe_next("https://evil.example") is None
+    assert _safe_next("//evil.example") is None
+    assert _safe_next(r"\evil.example") is None
+    assert _safe_next(r"/\evil.example") is None
+    assert _safe_next("https:\\evil.example") is None
+    assert _safe_next("/tasks\r\nLocation: https://evil.example") is None
+
+
+
+def test_user_loader_rejects_inactive_accounts(app):
+    from datetime import datetime, timezone
+    from app.auth import services
+    from app.extensions import db
+    from app.users import load_user
+
+    with app.app_context():
+        active = services.create_user(
+            email="loader-active@example.com",
+            password="supersecret123",
+            display_name="Active User",
+        )
+        suspended = services.create_user(
+            email="loader-suspended@example.com",
+            password="supersecret123",
+            display_name="Suspended User",
+        )
+        blocked = services.create_user(
+            email="loader-blocked@example.com",
+            password="supersecret123",
+            display_name="Blocked User",
+        )
+        deleted = services.create_user(
+            email="loader-deleted@example.com",
+            password="supersecret123",
+            display_name="Deleted User",
+        )
+
+        suspended.status = "suspended"
+        blocked.status = "blocked"
+        deleted.deleted_at = datetime.now(timezone.utc)
+        db.session.commit()
+
+        assert load_user(active.id) is active
+        assert load_user(suspended.id) is None
+        assert load_user(blocked.id) is None
+        assert load_user(deleted.id) is None
+        assert load_user("nonexistent-user-id") is None
+
+
+def test_login_session_stores_only_token_hash_and_loads_user(app):
+    import hashlib
+    from app.auth import services
+    from app.extensions import db
+    from app.models import UserSession
+    from app.users import load_user
+
+    with app.test_request_context("/"):
+        user = services.create_user(
+            email="session-valid@example.com",
+            password="supersecret123",
+            display_name="Session User",
+        )
+        token = services.create_login_session(
+            user, ip="127.0.0.1", user_agent="Test Browser"
+        )
+        db.session.commit()
+
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        stored = UserSession.query.filter_by(token_hash=token_hash).one()
+
+        assert stored.user_id == user.id
+        assert stored.ip == "127.0.0.1"
+        assert stored.user_agent == "Test Browser"
+        assert stored.token_hash != token
+        assert load_user(token).id == user.id
+
+
+def test_user_loader_rejects_revoked_login_session(app):
+    from app.auth import services
+    from app.extensions import db
+    from app.users import load_user
+
+    with app.test_request_context("/"):
+        user = services.create_user(
+            email="session-revoked@example.com",
+            password="supersecret123",
+            display_name="Revoked Session",
+        )
+        token = services.create_login_session(user)
+        db.session.commit()
+
+        assert services.revoke_login_session(token) is True
+        db.session.commit()
+
+        assert load_user(token) is None
+
+
+def test_user_loader_rejects_expired_login_session(app):
+    from datetime import datetime, timedelta, timezone
+    import hashlib
+    from app.auth import services
+    from app.extensions import db
+    from app.models import UserSession
+    from app.users import load_user
+
+    with app.test_request_context("/"):
+        user = services.create_user(
+            email="session-expired@example.com",
+            password="supersecret123",
+            display_name="Expired Session",
+        )
+        token = services.create_login_session(user)
+        db.session.commit()
+
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        stored = UserSession.query.filter_by(token_hash=token_hash).one()
+        stored.created_at = datetime.now(timezone.utc) - timedelta(days=31)
+        db.session.commit()
+
+        assert load_user(token) is None
+
+
+def test_password_change_revokes_all_login_sessions(app):
+    from app.auth import services
+    from app.extensions import db
+    from app.users import load_user
+
+    with app.test_request_context("/"):
+        user = services.create_user(
+            email="session-password-change@example.com",
+            password="supersecret123",
+            display_name="Password Change",
+        )
+        first_token = services.create_login_session(user)
+        second_token = services.create_login_session(user)
+        db.session.commit()
+
+        revoked_count = services.revoke_all_login_sessions(user)
+        db.session.commit()
+
+        assert revoked_count == 2
+        assert load_user(first_token) is None
+        assert load_user(second_token) is None
