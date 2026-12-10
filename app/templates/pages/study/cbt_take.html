@@ -1,0 +1,198 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Taking {{ attempt.test.title }} · CBT{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page cbt-page cbt-take-page">
+
+    <header class="cbt-take-header">
+        <div>
+            <span class="study-course-kicker">STUDY / COMPUTER-BASED TEST</span>
+            <h1>{{ attempt.test.title }}</h1>
+            <p>{{ attempt.test.course.title }}</p>
+        </div>
+
+        <div class="cbt-countdown" id="cbt-countdown" data-remaining="{{ remaining_seconds }}">
+            <span>TIME REMAINING</span>
+            <strong id="cbt-timer">--:--</strong>
+        </div>
+    </header>
+
+    {% if attempt.test.instructions %}
+    <div class="cbt-review-instructions">
+        <span class="cbt-review-instructions__label">INSTRUCTIONS</span>
+        <p>{{ attempt.test.instructions }}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('study.submit_cbt_attempt', attempt_id=attempt.id) }}" id="cbt-exam-form"
+        class="cbt-exam-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="cbt-exam-progress">
+            <span>{{ attempt.answers|length }} questions</span>
+            <span>{{ attempt.total_marks|int }} total marks</span>
+        </div>
+
+        <div class="cbt-autosave-status" id="cbt-autosave-status" aria-live="polite">
+            Your answers are saved automatically.
+        </div>
+        {% for answer in attempt.answers %}
+        <article class="cbt-question-card cbt-exam-question" id="question-{{ answer.id }}">
+
+            <div class="cbt-question-heading">
+                <div class="cbt-question-heading__number">
+                    <span>QUESTION</span>
+                    <strong>{{ "%02d"|format(loop.index) }}</strong>
+                </div>
+
+                <span class="cbt-question-mark">
+                    {{ answer.marks|int }} mark
+                </span>
+            </div>
+
+            <div class="cbt-question-body">
+                <h2 class="cbt-exam-question__text">
+                    {{ answer.question_text }}
+                </h2>
+
+                <fieldset class="cbt-exam-options">
+                    <legend>Select one answer</legend>
+
+                    {% for option in answer.options_snapshot %}
+                    <label class="cbt-exam-option">
+                        <input type="radio" name="answer_{{ answer.id }}" value="{{ loop.index0 }}" data-save-url="{{ url_for(
+                                'study.save_cbt_answer',
+                                attempt_id=attempt.id,
+                                answer_id=answer.id
+                            ) }}">
+                        <span class="cbt-option-letter">
+                            {{ "ABCD"[loop.index0] }}
+                        </span>
+                        <span>{{ option }}</span>
+                    </label>
+                    {% endfor %}
+                </fieldset>
+            </div>
+        </article>
+        {% endfor %}
+
+        <div class="cbt-review-save cbt-exam-submit">
+            <div>
+                <strong>Finished answering?</strong>
+                <span>Review your answers before submitting.</span>
+            </div>
+
+            <button type="submit" class="cbt-save-button"
+                onclick="return confirm('Submit your test now? You cannot change your answers afterwards.');">
+                Submit test
+            </button>
+        </div>
+    </form>
+</section>
+
+<script>
+    (function () {
+        const countdown = document.getElementById("cbt-countdown");
+        const timer = document.getElementById("cbt-timer");
+        const form = document.getElementById("cbt-exam-form");
+        const csrfToken = form.querySelector(
+            'input[name="csrf_token"]'
+        )?.value;
+
+        const saveStatus = document.getElementById("cbt-autosave-status");
+        const pendingSaves = new Map();
+
+        form.querySelectorAll('input[type="radio"]').forEach((radio) => {
+            radio.addEventListener("change", async () => {
+                const url = radio.dataset.saveUrl;
+                const questionName = radio.name;
+
+                if (!url || !csrfToken) return;
+
+                const previousSave = pendingSaves.get(questionName);
+
+                if (previousSave) {
+                    previousSave.controller.abort();
+                }
+
+                const controller = new AbortController();
+
+                pendingSaves.set(questionName, {
+                    controller,
+                    value: radio.value
+                });
+
+                saveStatus.textContent = "Saving your answers...";
+
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfToken
+                        },
+                        body: JSON.stringify({
+                            selected_option_index: Number(radio.value)
+                        }),
+                        signal: controller.signal
+                    });
+
+                    const result = await response.json();
+
+                    if (response.status === 409 && result.result_url) {
+                        window.location.href = result.result_url;
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(result.error || "Could not save answer.");
+                    }
+
+                    const latestSave = pendingSaves.get(questionName);
+
+                    if (latestSave?.value === radio.value) {
+                        saveStatus.textContent = "All answers saved.";
+                        pendingSaves.delete(questionName);
+                    }
+
+                } catch (error) {
+                    if (error.name === "AbortError") return;
+
+                    saveStatus.textContent =
+                        "Answer could not be saved. Check your connection.";
+                }
+            });
+        });
+
+        if (!countdown || !timer || !form) return;
+
+        let remaining = Number(countdown.dataset.remaining);
+        let interval = null;
+
+        function updateTimer() {
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+
+            timer.textContent =
+                String(minutes).padStart(2, "0") + ":" +
+                String(seconds).padStart(2, "0");
+
+            if (remaining <= 0) {
+                clearInterval(interval);
+                timer.textContent = "00:00";
+                form.submit();
+                return;
+            }
+
+            remaining -= 1;
+        }
+
+        interval = setInterval(updateTimer, 1000);
+        updateTimer();
+    })();
+</script>
+{% endblock %}
