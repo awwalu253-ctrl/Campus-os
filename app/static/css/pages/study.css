@@ -6719,3 +6719,32 @@
         width: 100%;
     }
 }
+
+/* CBT take-test page background */
+body:has(.cbt-take-page) {
+    background: #F5F3EA;
+}
+
+body:has(.cbt-take-page) .app-main {
+    background: #F5F3EA;
+}
+
+.cbt-take-page {
+    background: transparent;
+}
+
+/* CBT pages background */
+body:has(.cbt-take-page),
+body:has(.cbt-result-page) {
+    background: #F5F3EA;
+}
+
+body:has(.cbt-take-page) .app-main,
+body:has(.cbt-result-page) .app-main {
+    background: #F5F3EA;
+}
+
+.cbt-take-page,
+.cbt-result-page {
+    background: transparent;
+} 
