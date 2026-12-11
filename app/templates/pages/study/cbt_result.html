@@ -1,0 +1,117 @@
+
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Test results · {{ attempt.test.title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page cbt-page cbt-result-page">
+
+    <a class="study-course-back"
+       href="{{ url_for('study.course_detail', course_id=attempt.test.course_id) }}">
+        ← Back to {{ attempt.test.course.title }}
+    </a>
+
+    <header class="cbt-result-hero">
+        <span class="study-course-kicker">TEST COMPLETED</span>
+        <h1>{{ attempt.test.title }}</h1>
+        <p>
+            {% if attempt.status == "expired" %}
+                Your time ran out. Here is your result based on the answers received.
+            {% else %}
+                Your answers have been submitted and graded.
+            {% endif %}
+        </p>
+
+        <div class="cbt-result-score">
+            <strong>{{ percentage }}%</strong>
+            <span>{{ attempt.score|int }} / {{ attempt.total_marks|int }} marks</span>
+        </div>
+    </header>
+
+    <div class="cbt-review-overview">
+        <article class="cbt-overview-item">
+            <div>
+                <strong>{{ correct_count }}</strong>
+                <small>Correct answers</small>
+            </div>
+        </article>
+
+        <article class="cbt-overview-item">
+            <div>
+                <strong>{{ incorrect_count }}</strong>
+                <small>Incorrect or unanswered</small>
+            </div>
+        </article>
+
+        <article class="cbt-overview-item">
+            <div>
+                <strong>{{ attempt.answers|length }}</strong>
+                <small>Total questions</small>
+            </div>
+        </article>
+    </div>
+
+    <div class="cbt-result-review-heading">
+        <span class="study-course-kicker">ANSWER REVIEW</span>
+        <h2>Review your answers</h2>
+        <p>Check the correct answers and read the explanations.</p>
+    </div>
+
+    {% for answer in answers %}
+    <article class="cbt-question-card cbt-result-question">
+
+        <div class="cbt-question-heading">
+            <div class="cbt-question-heading__number">
+                <span>QUESTION</span>
+                <strong>{{ "%02d"|format(loop.index) }}</strong>
+            </div>
+
+            {% if answer.selected_option_index == answer.correct_option_index %}
+                <span class="cbt-result-status cbt-result-status--correct">Correct</span>
+            {% else %}
+                <span class="cbt-result-status cbt-result-status--incorrect">
+                    {% if answer.selected_option_index is none %}Unanswered{% else %}Incorrect{% endif %}
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="cbt-question-body">
+            <h3 class="cbt-exam-question__text">{{ answer.question_text }}</h3>
+
+            <div class="cbt-result-options">
+                {% for option in answer.options_snapshot %}
+                    <div class="cbt-result-option
+                        {% if loop.index0 == answer.correct_option_index %}is-correct{% endif %}
+                        {% if loop.index0 == answer.selected_option_index and answer.selected_option_index != answer.correct_option_index %}is-selected-wrong{% endif %}">
+
+                        <span class="cbt-option-letter">{{ "ABCD"[loop.index0] }}</span>
+                        <span>{{ option }}</span>
+
+                        {% if loop.index0 == answer.correct_option_index %}
+                            <strong>Correct answer</strong>
+                        {% elif loop.index0 == answer.selected_option_index %}
+                            <strong>Your answer</strong>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if answer.explanation_snapshot %}
+            <div class="cbt-result-explanation">
+                <strong>Explanation</strong>
+                <p>{{ answer.explanation_snapshot }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+
+    <a class="cbt-save-button cbt-result-back"
+       href="{{ url_for('study.course_detail', course_id=attempt.test.course_id) }}">
+        Return to course
+    </a>
+
+</section>
+{% endblock %}

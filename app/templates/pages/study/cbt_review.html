@@ -1,0 +1,235 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Review {{ test.title }} · CBT{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page cbt-page cbt-review-page">
+
+    <a class="study-course-back" href="{{ url_for('study.course_detail', course_id=test.course_id) }}">
+        <span aria-hidden="true">←</span> Back to {{ test.course.title }}
+    </a>
+
+    <!-- Test header -->
+    <header class="cbt-review-hero">
+        <div class="cbt-review-hero__main">
+            <span class="study-course-kicker">TEST BUILDER / REVIEW</span>
+            <h1>{{ test.title }}</h1>
+            <p>Check your generated questions, refine the options and confirm the correct answers.</p>
+        </div>
+
+        <span class="cbt-review-draft">
+            <span></span> Draft
+        </span>
+    </header>
+
+    <!-- Test information -->
+    <div class="cbt-review-overview">
+        <article class="cbt-overview-item">
+            <span class="cbt-overview-icon">
+                <icon name="list-checks" />
+            </span>
+            <div>
+                <strong>{{ test.questions|length }}</strong>
+                <small>Questions</small>
+            </div>
+        </article>
+
+        <article class="cbt-overview-item">
+            <span class="cbt-overview-icon">
+                <icon name="clock-3" />
+            </span>
+            <div>
+                <strong>{{ test.duration_minutes }} min</strong>
+                <small>Duration</small>
+            </div>
+        </article>
+
+        <article class="cbt-overview-item">
+            <span class="cbt-overview-icon">
+                <icon name="award" />
+            </span>
+            <div>
+                <strong>{{ test.questions|length }} marks</strong>
+                <small>Total marks</small>
+            </div>
+        </article>
+
+        <article class="cbt-overview-item">
+            <span class="cbt-overview-icon">
+                <icon name="lock" />
+            </span>
+            <div>
+                <strong>Private</strong>
+                <small>Visibility</small>
+            </div>
+        </article>
+    </div>
+
+    {% if test.instructions %}
+    <div class="cbt-review-instructions">
+        <span class="cbt-review-instructions__label">TEST INSTRUCTIONS</span>
+        <p>{{ test.instructions }}</p>
+    </div>
+    {% endif %}
+
+    {% if test.questions %}
+
+    <!-- Question navigator -->
+    <section class="cbt-question-navigator">
+        <div class="cbt-question-navigator__heading">
+            <div>
+                <span class="study-course-kicker">QUESTION NAVIGATOR</span>
+                <h2>Review your questions</h2>
+            </div>
+            <span>{{ test.questions|length }} total</span>
+        </div>
+
+        <nav class="cbt-question-jump-list" aria-label="Jump to question">
+            {% for question in test.questions %}
+            <a href="#question-{{ question.id }}" aria-label="Go to question {{ loop.index }}">
+                {{ "%02d"|format(loop.index) }}
+            </a>
+            {% endfor %}
+        </nav>
+
+        <p class="cbt-question-navigator__hint">
+            Select a number to jump directly to that question.
+        </p>
+    </section>
+
+    <!-- Question editor -->
+    <form method="post" class="cbt-review-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="cbt-review-form__heading">
+            <div>
+                <h2>Question editor</h2>
+                <p>Choose one correct answer for every question.</p>
+            </div>
+            <span class="cbt-editor-count">{{ test.questions|length }} questions to review</span>
+        </div>
+
+        {% for question in test.questions %}
+        <article class="cbt-question-card" id="question-{{ question.id }}">
+
+            <div class="cbt-question-heading">
+                <div class="cbt-question-heading__number">
+                    <span>QUESTION</span>
+                    <strong>{{ "%02d"|format(loop.index) }}</strong>
+                </div>
+
+                <span class="cbt-question-mark">{{ question.marks|int }} mark</span>
+            </div>
+
+            <div class="cbt-question-body">
+
+                <label class="cbt-editor-field">
+                    <span class="cbt-editor-label">Question text</span>
+                    <textarea name="question_{{ question.id }}" rows="3" maxlength="10000"
+                        required>{{ question.question_text }}</textarea>
+                </label>
+
+                <fieldset class="cbt-options">
+                    <legend>
+                        <span>Answer options</span>
+                        <small>Select the radio button beside the correct answer.</small>
+                    </legend>
+
+                    {% for option in question.options|sort(attribute='position') %}
+                    <label class="cbt-option">
+                        <input type="radio" name="correct_{{ question.id }}" value="{{ loop.index0 }}" {% if
+                            option.is_correct %}checked{% endif %} required>
+
+                        <span class="cbt-option-letter">{{ "ABCD"[loop.index0] }}</span>
+
+                        <input type="text" name="option_{{ question.id }}_{{ loop.index0 }}"
+                            value="{{ option.option_text }}" maxlength="2000"
+                            aria-label="Option {{ 'ABCD'[loop.index0] }} for question {{ loop.index }}" required>
+
+                        <span class="cbt-option-correct" aria-hidden="true">
+                            <icon name="check" />
+                        </span>
+                    </label>
+                    {% endfor %}
+                </fieldset>
+
+                <label class="cbt-editor-field cbt-explanation-field">
+                    <span class="cbt-editor-label">
+                        Explanation
+                        <small>Shown to students after they submit the test, if enabled in the exam flow.</small>
+                    </span>
+                    <textarea name="explanation_{{ question.id }}" rows="3" maxlength="10000"
+                        required>{{ question.explanation }}</textarea>
+                </label>
+
+            </div>
+        </article>
+        {% endfor %}
+
+        <div class="cbt-review-save">
+            <div>
+                <strong>Finished reviewing?</strong>
+                <span>Save your changes before leaving this page.</span>
+            </div>
+
+            <button class="cbt-save-button" type="submit">
+                <icon name="save" />
+                Save question changes
+            </button>
+        </div>
+    </form>
+
+    <form method="post" action="{{ url_for('study.publish_cbt_test', test_id=test.id) }}" class="cbt-publish-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+            <strong>Ready to take this test?</strong>
+            <p>Save your question edits first, then publish to make the test available.</p>
+        </div>
+
+        <button type="submit" class="cbt-save-button">
+            Publish and take test
+        </button>
+    </form>
+
+    <!-- Question deletion controls are separate forms to avoid nested forms. -->
+    <section class="cbt-delete-section">
+        <div class="cbt-delete-section__heading">
+            <div>
+                <h2>Manage questions</h2>
+                <p>Remove questions you don't want in this draft.</p>
+            </div>
+        </div>
+
+        <div class="cbt-delete-list">
+            {% for question in test.questions %}
+            <div class="cbt-delete-row">
+                <span>Question {{ "%02d"|format(loop.index) }}</span>
+
+                <form method="post"
+                    action="{{ url_for('study.delete_cbt_question', test_id=test.id, question_id=question.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="cbt-delete-button" type="submit">
+                        <icon name="trash-2" />
+                        Remove
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% else %}
+    <div class="study-course-empty cbt-no-questions">
+        <strong>No questions remaining</strong>
+        <p>This draft currently has no questions. You can return to the course and create another test.</p>
+        <a href="{{ url_for('study.new_cbt_test', course_id=test.course_id) }}">
+            Generate questions →
+        </a>
+    </div>
+    {% endif %}
+
+</section>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Generate CBT · {{ course.title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page cbt-page">
+    <a class="study-course-back" href="{{ url_for('study.course_detail', course_id=course.id) }}">
+        ← Back to {{ course.title }}
+    </a>
+
+    <header class="study-header">
+        <div>
+            <span class="study-course-kicker">AI QUESTION GENERATOR</span>
+            <h1>Create a practice test</h1>
+            <p>Generate multiple-choice questions from your course materials.</p>
+        </div>
+    </header>
+
+    <form class="cbt-form" method="post">
+        {{ form.hidden_tag() }}
+
+        <label>
+            {{ form.title.label }}
+            {{ form.title(placeholder="e.g. Introduction to Economics CBT") }}
+            {% for error in form.title.errors %}
+            <small class="cbt-error">{{ error }}</small>
+            {% endfor %}
+        </label>
+
+        <label>
+            {{ form.instructions.label }}
+            {{ form.instructions(rows=3, placeholder="Optional instructions for this test...") }}
+            {% for error in form.instructions.errors %}
+            <small class="cbt-error">{{ error }}</small>
+            {% endfor %}
+        </label>
+
+        <label>
+            {{ form.source_text.label }}
+            {{ form.source_text(rows=12, placeholder="Paste your course outline, lecture notes or study material
+            here...") }}
+            <small>Use at least 80 characters. You can paste up to 12,000 characters.</small>
+            {% for error in form.source_text.errors %}
+            <small class="cbt-error">{{ error }}</small>
+            {% endfor %}
+        </label>
+
+        <div class="cbt-form-grid">
+            <label>
+                {{ form.question_count.label }}
+                {{ form.question_count() }}
+                {% for error in form.question_count.errors %}
+                <small class="cbt-error">{{ error }}</small>
+                {% endfor %}
+            </label>
+
+            <label>
+                {{ form.difficulty.label }}
+                {{ form.difficulty() }}
+                {% for error in form.difficulty.errors %}
+                <small class="cbt-error">{{ error }}</small>
+                {% endfor %}
+            </label>
+
+            <label>
+                {{ form.duration_minutes.label }}
+                {{ form.duration_minutes() }}
+                {% for error in form.duration_minutes.errors %}
+                <small class="cbt-error">{{ error }}</small>
+                {% endfor %}
+            </label>
+        </div>
+
+        <button class="study-course-submit" type="submit">
+            Generate questions
+        </button>
+    </form>
+</section>
+{% endblock %}

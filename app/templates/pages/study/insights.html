@@ -1,0 +1,203 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Study Insights | Campus OS{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
+
+<section class="study-page study-insights">
+
+    <header class="study-insights-hero">
+        <div>
+            <span class="study-eyebrow">YOUR LEARNING, IN PERSPECTIVE</span>
+            <h1>Understand your <span>progress.</span></h1>
+            <p>See your consistency, study habits and learning performance over time.</p>
+        </div>
+
+        <div class="study-insights-actions">
+            <a class="study-button study-button--primary" href="{{ url_for('study.index') }}">
+                Back to Study
+            </a>
+            <a class="study-progress-link" href="{{ url_for('study.planner') }}">
+                Open planner →
+            </a>
+        </div>
+    </header>
+
+    <!-- Study streaks -->
+    <section class="study-insights-section">
+        <div class="study-section-intro">
+            <div>
+                <span class="study-eyebrow">BUILDING CONSISTENCY</span>
+                <h2>Your study streaks</h2>
+                <p>Every completed session contributes to your consistency.</p>
+            </div>
+        </div>
+
+        <div class="study-insights-stats">
+            <article class="study-insights-stat study-insights-stat--featured">
+                <span class="study-insights-stat-label">Current streak</span>
+                <strong>{{ current_streak }} <small>days</small></strong>
+                <span class="study-insights-stat-note">Consecutive days of studying</span>
+            </article>
+
+            <article class="study-insights-stat">
+                <span class="study-insights-stat-label">Personal best</span>
+                <strong>{{ longest_streak }} <small>days</small></strong>
+                <span class="study-insights-stat-note">Your longest study streak</span>
+            </article>
+        </div>
+    </section>
+
+    <!-- Weekly comparison -->
+    <section class="study-insights-section">
+        <div class="study-section-intro">
+            <div>
+                <span class="study-eyebrow">YOUR STUDY RHYTHM</span>
+                <h2>Weekly comparison</h2>
+                <p>Compare your completed study time across the last two weeks.</p>
+            </div>
+        </div>
+
+        <div class="study-insights-panel">
+            <div class="study-weekly-comparison">
+
+                <article class="study-weekly-item">
+                    <span>This week</span>
+                    <strong>{{ this_week_minutes // 60 }}h {{ this_week_minutes % 60 }}m</strong>
+                    <div class="study-weekly-track">
+                        <div class="study-weekly-fill study-weekly-fill--current"
+                            style="width: {{ (this_week_minutes / [this_week_minutes, last_week_minutes]|max * 100) if [this_week_minutes, last_week_minutes]|max else 0 }}%;">
+                        </div>
+                    </div>
+                </article>
+
+                <article class="study-weekly-item">
+                    <span>Last week</span>
+                    <strong>{{ last_week_minutes // 60 }}h {{ last_week_minutes % 60 }}m</strong>
+                    <div class="study-weekly-track">
+                        <div class="study-weekly-fill"
+                            style="width: {{ (last_week_minutes / [this_week_minutes, last_week_minutes]|max * 100) if [this_week_minutes, last_week_minutes]|max else 0 }}%;">
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+
+            <div class="study-weekly-result">
+                {% if this_week_minutes > last_week_minutes %}
+                <span class="study-weekly-result-label">You're studying more</span>
+                <strong>+{{ weekly_change_percent }}%</strong>
+                <p>You've invested more time in studying than last week.</p>
+                {% elif this_week_minutes < last_week_minutes %} <span class="study-weekly-result-label">Room to
+                    improve</span>
+                    <strong>{{ weekly_change_percent }}%</strong>
+                    <p>Your study time is lower than last week. Keep building consistency.</p>
+                    {% else %}
+                    <span class="study-weekly-result-label">Steady progress</span>
+                    <strong>0%</strong>
+                    <p>Your study time matches last week's total.</p>
+                    {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Course breakdown -->
+    <section class="study-insights-section">
+        <div class="study-section-intro">
+            <div>
+                <span class="study-eyebrow">WHERE YOUR TIME GOES</span>
+                <h2>Study time by course</h2>
+                <p>See which courses are receiving most of your study time.</p>
+            </div>
+        </div>
+
+        <div class="study-insights-panel">
+            {% if course_time_breakdown %}
+            {% set max_course_minutes = course_time_breakdown|map(attribute='minutes')|max %}
+
+            <div class="study-course-time-list">
+                {% for item in course_time_breakdown %}
+                <article class="study-course-time-item">
+                    <div class="study-course-time-heading">
+                        <strong>{{ item.course }}</strong>
+                        <span>{{ item.minutes // 60 }}h {{ item.minutes % 60 }}m</span>
+                    </div>
+
+                    <div class="study-course-time-track">
+                        <div class="study-course-time-fill"
+                            style="width: {{ (item.minutes / max_course_minutes * 100) if max_course_minutes else 0 }}%;">
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="study-empty">
+                <strong>No study data yet</strong>
+                <p>Complete a study session linked to a course to see your breakdown.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Flashcard performance -->
+    <section class="study-insights-section">
+        <div class="study-section-intro">
+            <div>
+                <span class="study-eyebrow">ACTIVE RECALL</span>
+                <h2>Flashcard performance</h2>
+                <p>Track how you're doing with your flashcard reviews.</p>
+            </div>
+            <span class="study-panel-kicker">YOUR REVIEW HISTORY</span>
+        </div>
+
+        <div class="study-flashcard-insights">
+            <article class="study-flashcard-main">
+                <span class="study-insights-stat-label">Review accuracy</span>
+                <strong>{{ flashcard_accuracy }}<small>%</small></strong>
+                <div class="study-flashcard-progress">
+                    <div style="width: {{ flashcard_accuracy }}%;"></div>
+                </div>
+                <span class="study-insights-stat-note">
+                    Based on {{ known_count + missed_count }} recorded answers
+                </span>
+            </article>
+
+            <div class="study-flashcard-breakdown">
+                <article>
+                    <span class="study-flashcard-indicator study-flashcard-indicator--known"></span>
+                    <div>
+                        <strong>{{ known_count }}</strong>
+                        <span>Known</span>
+                    </div>
+                </article>
+
+                <article>
+                    <span class="study-flashcard-indicator study-flashcard-indicator--missed"></span>
+                    <div>
+                        <strong>{{ missed_count }}</strong>
+                        <span>Missed</span>
+                    </div>
+                </article>
+
+                <article>
+                    <span class="study-flashcard-indicator study-flashcard-indicator--reviews"></span>
+                    <div>
+                        <strong>{{ review_count }}</strong>
+                        <span>Total review attempts</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        {% if review_count == 0 %}
+        <div class="study-empty study-insights-empty">
+            <strong>Your flashcard insights will appear here.</strong>
+            <p>Start reviewing flashcards to track your recall and accuracy.</p>
+        </div>
+        {% endif %}
+    </section>
+
+</section>
+{% endblock %}

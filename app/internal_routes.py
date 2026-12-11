@@ -24,9 +24,18 @@ def run_timed_reminders():
 
     try:
         from app.tasks.services import send_timed_task_reminders
+        from app.study.services import send_study_session_reminders
 
-        result = send_timed_task_reminders()
-        return jsonify(status="ok", result=result), 200
+        task_result = send_timed_task_reminders()
+        study_result = send_study_session_reminders()
+
+        return jsonify(
+            status="ok",
+            result={
+                "tasks": task_result,
+                "study_sessions": study_result,
+            },
+        ), 200
 
     except Exception:
         db.session.rollback()

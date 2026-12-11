@@ -432,15 +432,18 @@ def test_course_assignment_summary_counts_correctly(app, client):
     html = response.get_data(as_text=True)
 
     expected_counts = {
-        "TOTAL ASSIGNMENTS": 4,
-        "PENDING": 3,
-        "COMPLETED": 1,
-        "OVERDUE": 1,
+        "Total assignments": 4,
+        "Pending": 3,
+        "Completed": 1,
+        "Overdue": 1,
     }
 
     for label, count in expected_counts.items():
-        pattern = rf"{label}</p>\s*<h2>\s*{count}\s*</h2>"
-        assert re.search(pattern, html), (
+        pattern = (
+            rf"<span>\s*{re.escape(label)}\s*</span>"
+            rf"\s*<strong>\s*{count}\s*</strong>"
+        )
+        assert re.search(pattern, html, re.IGNORECASE), (
             f"Expected {label} to display {count}"
         )
 
@@ -470,9 +473,15 @@ def test_assignment_due_today_is_not_overdue(app, client):
 
     assert response.status_code == 200
 
-    # Due today should remain pending, not overdue.
-    assert b"Due today assignment" in response.data
-    assert b"Overdue" not in response.data
+    html = response.get_data(as_text=True)
+
+    assert "Due today assignment" in html
+    assert 'class="tasks-status--overdue"' not in html
+    assert re.search(
+        r"<span>\s*Overdue\s*</span>\s*<strong>\s*0\s*</strong>",
+        html,
+        re.IGNORECASE,
+    )
 
 
 def test_completed_overdue_assignment_is_not_marked_overdue(app, client):

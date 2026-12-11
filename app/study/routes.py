@@ -1,10 +1,13 @@
 
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
+from decimal import Decimal
+from flask import jsonify
 
 from flask import (
     Blueprint,
     abort,
+    current_app,
     flash,
     redirect,
     render_template,
@@ -21,9 +24,11 @@ from app.study.forms import (
     SessionForm,
     FlashcardDeckForm,
     FlashcardForm,
+    CBTGenerateForm,
 )
 from app.tasks.forms import TaskForm
 from app.tasks.models import Task
+from app.study.ai import generate_questions, QuestionGenerationError
 from app.study.models import (
     StudyCourse,
     StudyMaterial,
@@ -31,8 +36,13 @@ from app.study.models import (
     FlashcardDeck,
     Flashcard,
     FlashcardReview,
+    CBTTest,
+    CBTQuestion,
+    CBTOption,
+    CBTAttempt,
+    CBTAttemptAnswer,
 )
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 bp = Blueprint("study", __name__, url_prefix="/study")
 
@@ -330,6 +340,176 @@ def index():
     )
 
 
+@bp.get("/insights")
+def insights():
+    lagos = ZoneInfo("Africa/Lagos")
+    now = datetime.now(lagos)
+    today = now.date()
+
+    user_filter = (
+        StudySession.user_id == current_user.id,
+        StudySession.university_id == _university_id(),
+        StudySession.completed_at.isnot(None),
+    )
+
+    # Week boundaries: Monday to Monday, in Lagos time.
+    this_week_start = today - timedelta(days=today.weekday())
+    last_week_start = this_week_start - timedelta(days=7)
+    next_week_start = this_week_start + timedelta(days=7)
+
+    def local_midnight_utc(day):
+        return datetime.combine(
+            day, time.min, tzinfo=lagos
+        ).astimezone(timezone.utc)
+
+    last_week_utc = local_midnight_utc(last_week_start)
+    this_week_utc = local_midnight_utc(this_week_start)
+    next_week_utc = local_midnight_utc(next_week_start)
+
+    # Fetch completed sessions once for streak calculations.
+    completed_sessions = StudySession.query.with_entities(
+        StudySession.completed_at,
+        StudySession.duration_minutes,
+        StudySession.course_id,
+    ).filter(*user_filter).all()
+
+    completed_dates = set()
+
+    for completed_at, _, _ in completed_sessions:
+        if completed_at.tzinfo is None:
+            completed_at = completed_at.replace(
+                tzinfo=timezone.utc
+            )
+
+        completed_dates.add(
+            completed_at.astimezone(lagos).date()
+        )
+
+    # Current and longest study streak.
+    current_streak = 0
+
+    streak_day = (
+        today if today in completed_dates
+        else today - timedelta(days=1)
+    )
+
+    if streak_day in completed_dates:
+        while streak_day in completed_dates:
+            current_streak += 1
+            streak_day -= timedelta(days=1)
+
+    longest_streak = 0
+    running_streak = 0
+    previous_day = None
+
+    for day in sorted(completed_dates):
+        if previous_day and day == previous_day + timedelta(days=1):
+            running_streak += 1
+        else:
+            running_streak = 1
+
+        longest_streak = max(longest_streak, running_streak)
+        previous_day = day
+
+    # This week versus last week.
+    this_week_minutes = 0
+    last_week_minutes = 0
+
+    for completed_at, duration, _ in completed_sessions:
+        if completed_at.tzinfo is None:
+            completed_at = completed_at.replace(
+                tzinfo=timezone.utc
+            )
+
+        if this_week_utc <= completed_at < next_week_utc:
+            this_week_minutes += duration
+        elif last_week_utc <= completed_at < this_week_utc:
+            last_week_minutes += duration
+
+    if last_week_minutes:
+        weekly_change_percent = round(
+            (this_week_minutes - last_week_minutes)
+            / last_week_minutes * 100
+        )
+    else:
+        weekly_change_percent = (
+            100 if this_week_minutes else 0
+        )
+
+    # Study time by course.
+    courses = StudyCourse.query.filter_by(
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).all()
+
+    course_names = {
+        course.id: course.title for course in courses
+    }
+
+    minutes_by_course = {}
+
+    for _, duration, course_id in completed_sessions:
+        label = course_names.get(course_id, "Unassigned")
+        minutes_by_course[label] = (
+            minutes_by_course.get(label, 0) + duration
+        )
+
+    course_time_breakdown = [
+        {"course": name, "minutes": minutes}
+        for name, minutes in sorted(
+            minutes_by_course.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+    ]
+
+    # Flashcard review performance.
+    review_totals = db.session.query(
+        db.func.coalesce(
+            db.func.sum(FlashcardReview.review_count), 0
+        ),
+        db.func.coalesce(
+            db.func.sum(FlashcardReview.known_count), 0
+        ),
+        db.func.coalesce(
+            db.func.sum(FlashcardReview.missed_count), 0
+        ),
+    ).join(
+        Flashcard,
+        Flashcard.id == FlashcardReview.flashcard_id,
+    ).join(
+        FlashcardDeck,
+        FlashcardDeck.id == Flashcard.deck_id,
+    ).filter(
+        FlashcardReview.user_id == current_user.id,
+        FlashcardDeck.user_id == current_user.id,
+        FlashcardDeck.university_id == _university_id(),
+    ).first()
+
+    review_count, known_count, missed_count = review_totals
+
+    total_ratings = known_count + missed_count
+
+    flashcard_accuracy = (
+        round(known_count / total_ratings * 100)
+        if total_ratings else 0
+    )
+
+    return render_template(
+        "pages/study/insights.html",
+        current_streak=current_streak,
+        longest_streak=longest_streak,
+        this_week_minutes=this_week_minutes,
+        last_week_minutes=last_week_minutes,
+        weekly_change_percent=weekly_change_percent,
+        course_time_breakdown=course_time_breakdown,
+        review_count=review_count,
+        known_count=known_count,
+        missed_count=missed_count,
+        flashcard_accuracy=flashcard_accuracy,
+    )
+
+
 @bp.get("/planner")
 def planner():
     lagos = ZoneInfo("Africa/Lagos")
@@ -510,6 +690,43 @@ def course_detail(course_id):
         Task.created_at.desc(),
     ).all()
 
+    own_cbt_tests = CBTTest.query.filter_by(
+        course_id=course.id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).all()
+
+    published_cbt_tests = []
+    course_code = (course.course_code or "").strip().lower()
+
+    if course_code:
+        published_cbt_tests = (
+            CBTTest.query
+            .join(StudyCourse, CBTTest.course_id == StudyCourse.id)
+            .filter(
+                CBTTest.university_id == _university_id(),
+                CBTTest.status == "published",
+                StudyCourse.university_id == _university_id(),
+                func.lower(func.trim(StudyCourse.course_code)) == course_code,
+                StudyCourse.is_archived.is_(False),
+            )
+            .order_by(CBTTest.created_at.desc())
+            .all()
+        )
+
+    cbt_tests_by_id = {
+        test.id: test for test in own_cbt_tests
+    }
+    cbt_tests_by_id.update({
+        test.id: test for test in published_cbt_tests
+    })
+
+    cbt_tests = sorted(
+        cbt_tests_by_id.values(),
+        key=lambda test: test.created_at,
+        reverse=True,
+    )
+
     assignment_summary = {
         "total": len(assignments),
         "completed": sum(
@@ -537,12 +754,56 @@ def course_detail(course_id):
         material_query=material_query,
         sessions=sessions,
         assignments=assignments,
+        cbt_tests=cbt_tests,
         material_form=MaterialForm(),
         session_form=SessionForm(),
         assignment_summary=assignment_summary,
         today=today,
     )
 
+def _accessible_published_cbt_test(test_id):
+    test = (
+        CBTTest.query
+        .join(StudyCourse, CBTTest.course_id == StudyCourse.id)
+        .filter(
+            CBTTest.id == test_id,
+            CBTTest.university_id == _university_id(),
+            CBTTest.status == "published",
+            StudyCourse.university_id == _university_id(),
+            StudyCourse.is_archived.is_(False),
+        )
+        .first_or_404()
+    )
+
+    # The creator can access their own published test.
+    if test.user_id == current_user.id:
+        return test
+
+    test_course_code = (
+        test.course.course_code or ""
+    ).strip().casefold()
+
+    if not test_course_code:
+        abort(404)
+
+    student_courses = StudyCourse.query.filter_by(
+        user_id=current_user.id,
+        university_id=_university_id(),
+        is_archived=False,
+    ).filter(
+        StudyCourse.course_code.isnot(None)
+    ).all()
+
+    has_matching_course = any(
+        (course.course_code or "").strip().casefold()
+        == test_course_code
+        for course in student_courses
+    )
+
+    if not has_matching_course:
+        abort(404)
+
+    return test
 
 @bp.route("/courses/<course_id>/assignments/new", methods=["GET", "POST"])
 def new_assignment(course_id):
@@ -696,6 +957,7 @@ def new_session(course_id):
             title=form.title.data.strip(),
             scheduled_at=scheduled,
             duration_minutes=form.duration_minutes.data,
+            reminder_minutes=form.reminder_minutes.data,
         )
 
         db.session.add(session)
@@ -914,7 +1176,7 @@ def submit_flashcard_review(deck_id, card_id):
             index=index + 1,
         )
     )
-    
+
 @bp.post("/flashcards/<deck_id>/cards/new")
 def new_flashcard(deck_id):
     deck = _deck(deck_id)
@@ -991,3 +1253,514 @@ def delete_flashcard(deck_id, card_id):
     return redirect(
         url_for("study.flashcard_detail", deck_id=deck.id)
     )
+
+
+def _cbt_test(test_id):
+    test = CBTTest.query.filter_by(
+        id=test_id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).first_or_404()
+
+    return test
+
+
+@bp.route("/courses/<course_id>/cbt/new", methods=["GET", "POST"])
+def new_cbt_test(course_id):
+    course = _course(course_id)
+    form = CBTGenerateForm()
+
+    if form.validate_on_submit():
+        try:
+            generated = generate_questions(
+                source_text=form.source_text.data,
+                question_count=form.question_count.data,
+                difficulty=form.difficulty.data,
+            )
+
+            test = CBTTest(
+                user_id=current_user.id,
+                university_id=_university_id(),
+                course_id=course.id,
+                title=form.title.data.strip(),
+                instructions=form.instructions.data.strip() if form.instructions.data else None,
+                duration_minutes=form.duration_minutes.data,
+                status="draft",
+            )
+
+            db.session.add(test)
+            db.session.flush()
+
+            for position, item in enumerate(generated):
+                question = CBTQuestion(
+                    test_id=test.id,
+                    question_text=item["question"],
+                    explanation=item["explanation"],
+                    position=position,
+                    marks=1,
+                )
+
+                for option_position, option_text in enumerate(item["options"]):
+                    question.options.append(
+                        CBTOption(
+                            option_text=option_text,
+                            position=option_position,
+                            is_correct=(option_position == item["correct_option"]),
+                        )
+                    )
+
+                test.questions.append(question)
+
+            db.session.commit()
+
+            flash(
+                "Questions generated. Review and edit them before publishing.",
+                "success",
+            )
+            return redirect(url_for("study.review_cbt_test", test_id=test.id))
+
+        except QuestionGenerationError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception("Failed to create CBT test")
+            flash("Something went wrong while creating the test. Please try again.", "error")
+
+    return render_template(
+        "pages/study/cbt_generate.html",
+        course=course,
+        form=form,
+    )
+
+
+
+@bp.route("/cbt/<test_id>/review", methods=["GET", "POST"])
+def review_cbt_test(test_id):
+    test = _cbt_test(test_id)
+
+
+    if test.status != "draft":
+        flash("Only draft tests can be edited.", "error")
+        return redirect(
+            url_for("study.course_detail", course_id=test.course_id)
+        )
+
+    if request.method == "POST":
+        try:
+            for question in test.questions:
+                question_text = request.form.get(
+                    f"question_{question.id}", ""
+                ).strip()
+
+                explanation = request.form.get(
+                    f"explanation_{question.id}", ""
+                ).strip()
+
+                correct_field = request.form.get(
+                    f"correct_{question.id}", ""
+                )
+
+                if not question_text or not explanation:
+                    raise ValueError(
+                        "Every question needs question text and an explanation."
+                    )
+
+                if len(question_text) > 10000 or len(explanation) > 10000:
+                    raise ValueError(
+                        "Question text and explanations must not exceed 10,000 characters."
+                    )
+
+                if correct_field not in {"0", "1", "2", "3"}:
+                    raise ValueError(
+                        "Choose one correct answer for every question."
+                    )
+
+                if len(question.options) != 4:
+                    raise ValueError(
+                        "Every question must have exactly four options."
+                    )
+
+                question.question_text = question_text
+                question.explanation = explanation
+
+                for index, option in enumerate(question.options):
+                    option_text = request.form.get(
+                        f"option_{question.id}_{index}", ""
+                    ).strip()
+
+                    if not option_text:
+                        raise ValueError(
+                            "All four answer options are required."
+                        )
+
+                    if len(option_text) > 2000:
+                        raise ValueError(
+                            "Answer options must not exceed 2,000 characters."
+                        )
+
+                    option.option_text = option_text
+                    option.is_correct = index == int(correct_field)
+
+            db.session.commit()
+            flash("Your draft has been saved.", "success")
+
+            return redirect(
+                url_for("study.review_cbt_test", test_id=test.id)
+            )
+
+        except ValueError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception(
+                "Failed to save CBT draft"
+            )
+            flash(
+                "Could not save your changes. Please try again.",
+                "error",
+            )
+
+    return render_template(
+        "pages/study/cbt_review.html",
+        test=test,
+    )
+
+
+
+@bp.route("/cbt/<test_id>/questions/<question_id>/delete", methods=["POST"])
+def delete_cbt_question(test_id, question_id):
+    test = _cbt_test(test_id)
+
+    if test.status != "draft":
+        abort(403)
+
+    question = CBTQuestion.query.filter_by(
+        id=question_id,
+        test_id=test.id,
+    ).first_or_404()
+
+    db.session.delete(question)
+    db.session.commit()
+
+    flash("Question removed from the draft.", "success")
+    return redirect(url_for("study.review_cbt_test", test_id=test.id))
+
+
+def _cbt_attempt(attempt_id):
+    return CBTAttempt.query.filter_by(
+        id=attempt_id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+    ).first_or_404()
+
+
+def _finish_cbt_attempt(attempt, expired=False):
+    """Calculate and finalize an attempt using server-side answer snapshots."""
+    if attempt.status != "in_progress":
+        return
+
+    score = Decimal("0")
+
+    for answer in attempt.answers:
+        if (
+            answer.selected_option_index is not None
+            and answer.selected_option_index == answer.correct_option_index
+        ):
+            score += answer.marks
+
+    attempt.score = score
+    attempt.submitted_at = datetime.now(timezone.utc)
+    attempt.status = "expired" if expired else "submitted"
+
+
+@bp.post("/cbt/<test_id>/publish")
+def publish_cbt_test(test_id):
+    test = _cbt_test(test_id)
+
+    if test.status != "draft":
+        abort(403)
+
+    if not test.questions:
+        flash("Add at least one question before publishing.", "error")
+        return redirect(url_for("study.review_cbt_test", test_id=test.id))
+
+    for question in test.questions:
+        if len(question.options) != 4:
+            flash("Every question must have exactly four options.", "error")
+            return redirect(url_for("study.review_cbt_test", test_id=test.id))
+
+        if sum(1 for option in question.options if option.is_correct) != 1:
+            flash("Every question must have exactly one correct answer.", "error")
+            return redirect(url_for("study.review_cbt_test", test_id=test.id))
+
+        if not question.question_text.strip() or any(
+            not option.option_text.strip() for option in question.options
+        ):
+            flash("Questions and all four options must contain text.", "error")
+            return redirect(url_for("study.review_cbt_test", test_id=test.id))
+
+    test.status = "published"
+    db.session.commit()
+
+    flash("Test published. You can now take it.", "success")
+    return redirect(url_for("study.course_detail", course_id=test.course_id))
+
+
+@bp.post("/cbt/<test_id>/start")
+def start_cbt_attempt(test_id):
+    test = _accessible_published_cbt_test(test_id)
+
+    if test.status != "published":
+        abort(403)
+
+    now = datetime.now(timezone.utc)
+
+    # Resume an existing attempt instead of creating duplicates.
+    active_attempt = CBTAttempt.query.filter_by(
+        test_id=test.id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+        status="in_progress",
+    ).order_by(CBTAttempt.started_at.desc()).first()
+
+    if active_attempt:
+        deadline = active_attempt.deadline_at
+
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=timezone.utc)
+
+        if now < deadline:
+            return redirect(
+                url_for("study.take_cbt_test", attempt_id=active_attempt.id)
+            )
+
+        _finish_cbt_attempt(active_attempt, expired=True)
+        db.session.commit()
+
+    questions = list(test.questions)
+
+    if not questions:
+        flash("This test has no questions.", "error")
+        return redirect(url_for("study.course_detail", course_id=test.course_id))
+
+    total_marks = Decimal("0")
+
+    for question in questions:
+        options = sorted(question.options, key=lambda option: option.position)
+
+        if len(options) != 4:
+            abort(400)
+
+        correct_indexes = [
+            index for index, option in enumerate(options)
+            if option.is_correct
+        ]
+
+        if len(correct_indexes) != 1:
+            abort(400)
+
+        total_marks += question.marks
+
+    attempt = CBTAttempt(
+        test_id=test.id,
+        user_id=current_user.id,
+        university_id=_university_id(),
+        started_at=now,
+        deadline_at=now + timedelta(minutes=test.duration_minutes),
+        status="in_progress",
+        total_marks=total_marks,
+    )
+
+    db.session.add(attempt)
+    db.session.flush()
+
+    for position, question in enumerate(questions):
+        options = sorted(question.options, key=lambda option: option.position)
+
+        correct_index = next(
+            index for index, option in enumerate(options)
+            if option.is_correct
+        )
+
+        attempt.answers.append(
+            CBTAttemptAnswer(
+                question_id=question.id,
+                question_text=question.question_text,
+                options_snapshot=[
+                    option.option_text for option in options
+                ],
+                correct_option_index=correct_index,
+                explanation_snapshot=question.explanation,
+                selected_option_index=None,
+                position=position,
+                marks=question.marks,
+            )
+        )
+
+    db.session.commit()
+
+    return redirect(
+        url_for("study.take_cbt_test", attempt_id=attempt.id)
+    )
+
+
+@bp.get("/cbt/attempts/<attempt_id>")
+def take_cbt_test(attempt_id):
+    attempt = _cbt_attempt(attempt_id)
+
+    if attempt.status != "in_progress":
+        return redirect(
+            url_for("study.cbt_attempt_result", attempt_id=attempt.id)
+        )
+
+    now = datetime.now(timezone.utc)
+    deadline = attempt.deadline_at
+
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=timezone.utc)
+
+    if now >= deadline:
+        _finish_cbt_attempt(attempt, expired=True)
+        db.session.commit()
+
+        return redirect(
+            url_for("study.cbt_attempt_result", attempt_id=attempt.id)
+        )
+
+    remaining_seconds = max(
+        0, int((deadline - now).total_seconds())
+    )
+
+    return render_template(
+        "pages/study/cbt_take.html",
+        attempt=attempt,
+        remaining_seconds=remaining_seconds,
+    )
+
+
+@bp.post("/cbt/attempts/<attempt_id>/submit")
+def submit_cbt_attempt(attempt_id):
+    attempt = _cbt_attempt(attempt_id)
+
+    if attempt.status != "in_progress":
+        return redirect(
+            url_for("study.cbt_attempt_result", attempt_id=attempt.id)
+        )
+
+    now = datetime.now(timezone.utc)
+    deadline = attempt.deadline_at
+
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=timezone.utc)
+
+    # The server, not the browser timer, decides whether time has expired.
+    if now >= deadline:
+        _finish_cbt_attempt(attempt, expired=True)
+        db.session.commit()
+
+        flash("Time is up. Your saved answers have been submitted.", "info")
+        return redirect(
+            url_for("study.cbt_attempt_result", attempt_id=attempt.id)
+        )
+
+    for answer in attempt.answers:
+        raw_value = request.form.get(f"answer_{answer.id}", "").strip()
+
+        if not raw_value:
+            answer.selected_option_index = None
+            continue
+
+        if raw_value not in {"0", "1", "2", "3"}:
+            abort(400)
+
+        answer.selected_option_index = int(raw_value)
+
+    _finish_cbt_attempt(attempt)
+    db.session.commit()
+
+    return redirect(
+        url_for("study.cbt_attempt_result", attempt_id=attempt.id)
+    )
+
+
+@bp.get("/cbt/attempts/<attempt_id>/result")
+def cbt_attempt_result(attempt_id):
+    attempt = _cbt_attempt(attempt_id)
+
+    if attempt.status == "in_progress":
+        return redirect(
+            url_for("study.take_cbt_test", attempt_id=attempt.id)
+        )
+
+    answers = list(attempt.answers)
+    correct_count = sum(
+        1 for answer in answers
+        if (
+            answer.selected_option_index is not None
+            and answer.selected_option_index == answer.correct_option_index
+        )
+    )
+
+    percentage = (
+        round(float(attempt.score / attempt.total_marks) * 100)
+        if attempt.total_marks else 0
+    )
+
+    return render_template(
+        "pages/study/cbt_result.html",
+        attempt=attempt,
+        answers=answers,
+        correct_count=correct_count,
+        incorrect_count=len(answers) - correct_count,
+        percentage=percentage,
+    )
+
+@bp.post("/cbt/attempts/<attempt_id>/answers/<answer_id>")
+def save_cbt_answer(attempt_id, answer_id):
+    attempt = _cbt_attempt(attempt_id)
+
+    if attempt.status != "in_progress":
+        return jsonify({"error": "This attempt is no longer active."}), 409
+
+    now = datetime.now(timezone.utc)
+    deadline = attempt.deadline_at
+
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=timezone.utc)
+
+    if now >= deadline:
+        _finish_cbt_attempt(attempt, expired=True)
+        db.session.commit()
+
+        return jsonify({
+            "error": "Time is up.",
+            "result_url": url_for(
+                "study.cbt_attempt_result",
+                attempt_id=attempt.id,
+            ),
+        }), 409
+
+    answer = CBTAttemptAnswer.query.filter_by(
+        id=answer_id,
+        attempt_id=attempt.id,
+    ).first_or_404()
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request."}), 400
+
+    selected = data.get("selected_option_index")
+
+    if selected is not None:
+        if type(selected) is not int or selected not in (0, 1, 2, 3):
+            return jsonify({"error": "Invalid answer selection."}), 400
+
+    answer.selected_option_index = selected
+    db.session.commit()
+
+    return jsonify({"saved": True})

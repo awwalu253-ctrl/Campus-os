@@ -1,80 +1,148 @@
 
 {% extends "layouts/app_shell.html" %}
 {% block title %}New assignment · {{ course.title }}{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/study.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/tasks.css') }}">
 
-<section class="study-page">
-  <a class="study-back" href="{{ url_for('study.course_detail', course_id=course.id) }}">Back to {{ course.title }}</a>
+<section class="study-page study-assignment-page">
 
-  <div class="tasks-page tasks-form-page">
-    <p class="study-eyebrow">{{ course.course_code or 'YOUR COURSE' }}</p>
-    <h1 class="tasks-header__title">Add assignment</h1>
-    <p class="tasks-header__subtitle" style="margin-bottom: var(--sp-5);">
-      Create coursework, a project, reading task or exam for {{ course.title }}.
-    </p>
+  <a class="study-back" href="{{ url_for('study.course_detail', course_id=course.id) }}">
+    ← Back to {{ course.title }}
+  </a>
 
-    <section class="card card--pad-lg">
-      <form method="post" novalidate class="form">
+  <header class="study-assignment-header">
+    <div>
+      <p class="study-eyebrow">{{ course.course_code or 'YOUR COURSE' }} · COURSEWORK</p>
+      <h1>Add assignment</h1>
+      <p>Organise your coursework and keep track of important deadlines.</p>
+    </div>
+    <div class="study-assignment-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M8 4.5h8M9 3h6v3H9zM6 5.5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-1M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </header>
+
+  <div class="study-assignment-layout">
+    <section class="study-assignment-card">
+      <div class="study-assignment-card-heading">
+        <div>
+          <h2>Assignment details</h2>
+          <p>Fill in the details of your coursework.</p>
+        </div>
+        <span class="study-assignment-required">Required fields *</span>
+      </div>
+
+      <form method="post" novalidate class="form study-assignment-form">
         {{ form.hidden_tag() }}
 
         <label class="form__field">
-          <span>{{ form.title.label.text }}</span>
-          {{ form.title(placeholder="e.g. Complete Chapter 2 assignment") }}
-          {% for e in form.title.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+          <span>{{ form.title.label.text }} *</span>
+          {{ form.title(placeholder="e.g. Complete Chapter 2 assignment", autocomplete="off") }}
+          {% for e in form.title.errors %}
+            <small class="form__error">{{ e }}</small>
+          {% endfor %}
         </label>
 
         <label class="form__field">
           <span>{{ form.description.label.text }}</span>
-          {{ form.description(placeholder="Instructions or useful details") }}
-          {% for e in form.description.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+          {{ form.description(placeholder="Add instructions, requirements or useful notes...") }}
+          {% for e in form.description.errors %}
+            <small class="form__error">{{ e }}</small>
+          {% endfor %}
         </label>
+
+        <div class="study-assignment-divider"></div>
+
+        <div class="study-assignment-section-label">
+          <h3>Deadline and reminders</h3>
+          <p>Choose when this assignment should be completed.</p>
+        </div>
 
         <div class="tasks-form-grid">
           <label class="form__field">
             <span>{{ form.due_at.label.text }}</span>
             {{ form.due_at() }}
-            {% for e in form.due_at.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+            {% for e in form.due_at.errors %}
+              <small class="form__error">{{ e }}</small>
+            {% endfor %}
           </label>
 
           <label class="form__field">
             <span>{{ form.due_time.label.text }}</span>
             {{ form.due_time() }}
-            {% for e in form.due_time.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+            {% for e in form.due_time.errors %}
+              <small class="form__error">{{ e }}</small>
+            {% endfor %}
           </label>
         </div>
-
-        <p class="tasks-form-help">
-          Set a deadline and optional reminder. Your existing task reminder system will handle notifications.
-        </p>
 
         <label class="form__field">
           <span>{{ form.reminder_minutes.label.text }}</span>
           {{ form.reminder_minutes() }}
-          {% for e in form.reminder_minutes.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+          {% for e in form.reminder_minutes.errors %}
+            <small class="form__error">{{ e }}</small>
+          {% endfor %}
         </label>
+
+        <div class="study-assignment-reminder-note">
+          Your reminder will be handled by Campus OS when the deadline approaches.
+        </div>
+
+        <div class="study-assignment-divider"></div>
+
+        <div class="study-assignment-section-label">
+          <h3>Organisation</h3>
+          <p>Set a category and priority for this assignment.</p>
+        </div>
 
         <div class="tasks-form-grid">
           <label class="form__field">
             <span>{{ form.category.label.text }}</span>
             {{ form.category() }}
-            {% for e in form.category.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+            {% for e in form.category.errors %}
+              <small class="form__error">{{ e }}</small>
+            {% endfor %}
           </label>
 
           <label class="form__field">
             <span>{{ form.priority.label.text }}</span>
             {{ form.priority() }}
-            {% for e in form.priority.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+            {% for e in form.priority.errors %}
+              <small class="form__error">{{ e }}</small>
+            {% endfor %}
           </label>
         </div>
 
-        <div class="row" style="gap: var(--sp-2);">
-          <a class="btn btn--ghost" href="{{ url_for('study.course_detail', course_id=course.id) }}">Cancel</a>
-          {{ form.submit(class="btn btn--primary", value="Add assignment") }}
+        <div class="study-assignment-actions">
+          <a class="btn btn--ghost" href="{{ url_for('study.course_detail', course_id=course.id) }}">
+            Cancel
+          </a>
+          {{ form.submit(class="btn btn--primary", value="Create assignment") }}
         </div>
       </form>
     </section>
+
+    <aside class="study-assignment-sidebar">
+      <div class="study-assignment-course-card">
+        <span class="study-assignment-side-label">ASSIGNING TO</span>
+        <strong>{{ course.title }}</strong>
+        {% if course.course_code %}
+          <span>{{ course.course_code }}</span>
+        {% endif %}
+      </div>
+
+      <div class="study-assignment-tip">
+        <span class="study-assignment-tip-icon" aria-hidden="true">i</span>
+        <div>
+          <strong>Stay ahead of deadlines</strong>
+          <p>Set a realistic deadline and enable a reminder so you have enough time to complete your work.</p>
+        </div>
+      </div>
+    </aside>
   </div>
+
 </section>
 {% endblock %}

@@ -178,7 +178,7 @@ def test_planner_shows_overdue_incomplete_tasks_only(app, client):
 
     # Completed tasks must not appear in the overdue section.
     overdue_section = html.split(
-        '<section class="card card--pad-lg planner-calendar">',
+        '<section class="planner-calendar">',
         1,
     )[0]
 

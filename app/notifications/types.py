@@ -16,6 +16,7 @@ TASK_REMINDER = "task_reminder"
 # ── Confirmation milestone policy ─────────────────────
 CONFIRMATION_MILESTONES = frozenset({1, 5, 10, 25, 50})
 
+STUDY_SESSION_REMINDER = "study_session_reminder"
 
 # ── Registry ───────────────────────────────────────────
 REGISTRY = {
@@ -50,6 +51,10 @@ REGISTRY = {
     TASK_REMINDER: {
         "label": "Task due soon",
         "category": "tasks",
+    },
+    STUDY_SESSION_REMINDER: {
+        "label": "Study session reminder",
+        "category": "study",
     },
 }
 
