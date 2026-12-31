@@ -66,7 +66,13 @@ def _headers(content_type="application/octet-stream"):
     }
 
 
-def _request(url, *, method, data=None, content_type="application/octet-stream"):
+def _request(
+    url,
+    *,
+    method,
+    data=None,
+    content_type="application/octet-stream",
+):
     headers = _headers(content_type)
 
     if method == "POST":
@@ -85,17 +91,29 @@ def _request(url, *, method, data=None, content_type="application/octet-stream")
             return response.read()
 
     except HTTPError as exc:
-        # Do not expose response bodies that could contain sensitive details.
-        current_app.logger.error(
-            "Supabase Storage request failed with HTTP status %s.",
-            exc.code,
+        # Read Supabase's error response for debugging.
+        response_body = exc.read().decode(
+            "utf-8",
+            errors="replace",
         )
+
+        current_app.logger.error(
+            "Marketplace Supabase Storage HTTP error | "
+            "Status: %s | Method: %s | Response: %s",
+            exc.code,
+            method,
+            response_body[:1500],
+        )
+
         raise ImageStorageError(
             "We couldn't process your Marketplace photos. Please try again."
         ) from exc
 
     except (URLError, TimeoutError, OSError) as exc:
-        current_app.logger.error("Supabase Storage connection failed.")
+        current_app.logger.exception(
+            "Marketplace Supabase Storage connection failed."
+        )
+
         raise ImageStorageError(
             "Marketplace photo storage is temporarily unavailable."
         ) from exc
