@@ -1,45 +1,241 @@
 {% extends "layouts/app_shell.html" %}
+
 {% block title %}Edit profile{% endblock %}
+
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/profile.css') }}">
+{% endblock %}
+
 {% block content %}
+<div class="profile-page profile-edit-page">
 
-<h1 style="font-size: var(--fs-2xl);">Edit profile</h1>
-<p class="muted" style="margin-bottom: var(--sp-5);">Update your personal information.</p>
+  <div class="profile-edit-heading">
+    <a class="profile-back-link" href="{{ url_for('users.profile') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+      Back to profile
+    </a>
 
-<section class="card card--pad-lg">
-  <form method="post" novalidate class="form">
+    <span class="profile-panel__kicker">ACCOUNT SETTINGS</span>
+    <h1>Edit your profile</h1>
+    <p>Keep your personal and academic information up to date.</p>
+  </div>
+
+  <form method="post" novalidate class="form profile-edit-form">
     {{ form.hidden_tag() }}
 
-    <label class="form__field">
-      <span>{{ form.display_name.label.text }}</span>
-      {{ form.display_name() }}
-      {% for e in form.display_name.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
-    </label>
+    <section class="profile-edit-card">
+      <div class="profile-edit-card__heading">
+        <span class="profile-panel__heading-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M5 21a7 7 0 0 1 14 0"/>
+          </svg>
+        </span>
+        <div>
+          <h2>Personal details</h2>
+          <p>Update the information associated with your account.</p>
+        </div>
+      </div>
 
-    <label class="form__field">
-      <span>{{ form.phone.label.text }}</span>
-      {{ form.phone(placeholder="+234 800 000 0000") }}
-      {% for e in form.phone.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
-    </label>
+      <label class="form__field profile-edit-field">
+        <span>{{ form.display_name.label.text }}</span>
+        {{ form.display_name(placeholder="Enter your full name") }}
+        {% for error in form.display_name.errors %}
+          <small class="form__error">{{ error }}</small>
+        {% endfor %}
+      </label>
 
-    <label class="form__field">
-      <span class="form__check">
-        {{ form.marketplace_phone_public() }}
-        <span>{{ form.marketplace_phone_public.label.text }}</span>
-      </span>
-      <small class="muted">
-        When enabled, students at your university can see your phone number
-        on your Marketplace listings. This setting is off by default.
-      </small>
-      {% for e in form.marketplace_phone_public.errors %}
-      <small class="form__error">{{ e }}</small>
-      {% endfor %}
-    </label>
+      <label class="form__field profile-edit-field">
+        <span>Email address</span>
+        <input type="email" value="{{ current_user.email }}" disabled>
+        <small class="muted">Email changes require a separate verification process.</small>
+      </label>
 
-    <div class="row" style="gap: var(--sp-2);">
+      <label class="form__field profile-edit-field">
+        <span>{{ form.phone.label.text }}</span>
+        {{ form.phone(placeholder="+234 800 000 0000") }}
+        {% for error in form.phone.errors %}
+          <small class="form__error">{{ error }}</small>
+        {% endfor %}
+      </label>
+    </section>
+
+    <section class="profile-edit-card">
+      <div class="profile-edit-card__heading">
+        <span class="profile-panel__heading-icon profile-panel__heading-icon--academic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 9 9-5 9 5-9 5-9-5Z"/>
+            <path d="M7 11v5c3 3 7 3 10 0v-5"/>
+            <path d="M21 9v6"/>
+          </svg>
+        </span>
+        <div>
+          <h2>Academic information</h2>
+          <p>Keep your university details accurate and up to date.</p>
+        </div>
+      </div>
+
+      <div class="profile-edit-grid">
+
+        <label class="form__field profile-edit-field">
+          <span>University</span>
+          <select id="academic-university" name="university_id" required>
+            <option value="">Select university</option>
+            {% for university in universities %}
+              <option value="{{ university.id }}"
+                {% if (request.form.get('university_id') or profile.university_id) == university.id %}selected{% endif %}>
+                {{ university.name }}{% if university.state %} · {{ university.state }}{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="form__field profile-edit-field">
+          <span>Campus</span>
+          <select
+            id="academic-campus"
+            name="campus_id"
+            disabled
+            data-endpoint="{{ url_for('users.profile_campuses', university_id='__ID__') }}"
+            data-selected="{{ request.form.get('campus_id') or profile.campus_id or '' }}">
+            <option value="">Select campus</option>
+          </select>
+        </label>
+
+        <label class="form__field profile-edit-field">
+          <span>Faculty</span>
+          <select
+            id="academic-faculty"
+            name="faculty_id"
+            disabled
+            data-endpoint="{{ url_for('users.profile_faculties', campus_id='__ID__') }}"
+            data-selected="{{ request.form.get('faculty_id') or profile.faculty_id or '' }}">
+            <option value="">Select faculty</option>
+          </select>
+        </label>
+
+        <label class="form__field profile-edit-field">
+          <span>Department</span>
+          <select
+            id="academic-department"
+            name="department_id"
+            disabled
+            data-endpoint="{{ url_for('users.profile_departments', faculty_id='__ID__') }}"
+            data-selected="{{ request.form.get('department_id') or profile.department_id or '' }}">
+            <option value="">Select department</option>
+          </select>
+        </label>
+
+        <label class="form__field profile-edit-field">
+          <span>Programme</span>
+          <select
+            id="academic-programme"
+            name="programme_id"
+            disabled
+            data-endpoint="{{ url_for('users.profile_programmes', department_id='__ID__') }}"
+            data-selected="{{ request.form.get('programme_id') or profile.programme_id or '' }}">
+            <option value="">Select programme</option>
+          </select>
+        </label>
+
+        <label class="form__field profile-edit-field">
+          <span>Level</span>
+          <select
+            id="academic-level"
+            name="level_id"
+            disabled
+            data-endpoint="{{ url_for('users.profile_levels', programme_id='__ID__') }}"
+            data-selected="{{ request.form.get('level_id') or profile.level_id or '' }}">
+            <option value="">Select level</option>
+          </select>
+        </label>
+
+      </div>
+
+      <p class="profile-edit-footnote">
+        Changing an earlier selection clears any later selection that no longer belongs to it.
+      </p>
+
+      <label class="form__field profile-edit-field">
+        <span>{{ form.matric_no.label.text }}</span>
+        {{ form.matric_no(placeholder="Enter your matriculation number") }}
+        <small class="muted">This information is private and is only shown on your own profile.</small>
+        {% for error in form.matric_no.errors %}
+          <small class="form__error">{{ error }}</small>
+        {% endfor %}
+      </label>
+    </section>
+
+    <section class="profile-edit-card">
+      <div class="profile-edit-card__heading">
+        <span class="profile-privacy__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7h18v13H3z"/>
+            <path d="M3 7l2-3h14l2 3M8 12h8"/>
+          </svg>
+        </span>
+        <div>
+          <h2>Marketplace information</h2>
+          <p>Manage how your seller information appears to other students.</p>
+        </div>
+      </div>
+
+      <label class="form__field profile-edit-field">
+        <span>{{ form.marketplace_business_name.label.text }}</span>
+        {{ form.marketplace_business_name(placeholder="Your shop or business name") }}
+        {% for error in form.marketplace_business_name.errors %}
+          <small class="form__error">{{ error }}</small>
+        {% endfor %}
+      </label>
+
+      <div class="profile-privacy">
+        <div class="profile-privacy__top">
+          <span class="profile-privacy__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <div>
+            <strong>Marketplace phone visibility</strong>
+            <p>Control whether other students can see your phone number on your listings.</p>
+          </div>
+        </div>
+
+        <label class="form__field profile-privacy__control">
+          <span class="form__check">
+            {{ form.marketplace_phone_public() }}
+            <span>{{ form.marketplace_phone_public.label.text }}</span>
+          </span>
+          <small class="muted">
+            When enabled, your phone number can appear on your Marketplace listings.
+          </small>
+          {% for error in form.marketplace_phone_public.errors %}
+            <small class="form__error">{{ error }}</small>
+          {% endfor %}
+        </label>
+      </div>
+    </section>
+
+    <div class="profile-edit-actions">
       <a class="btn btn--ghost" href="{{ url_for('users.profile') }}">Cancel</a>
       {{ form.submit(class="btn btn--primary") }}
     </div>
   </form>
-</section>
 
+  <p class="profile-edit-footnote">
+    Your account information is only updated when you save your changes.
+  </p>
+
+</div>
+
+<script defer src="{{ url_for('static', filename='js/profile-academic.js') }}"></script>
 {% endblock %}

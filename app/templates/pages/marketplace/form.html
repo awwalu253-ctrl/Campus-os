@@ -1,57 +1,355 @@
+
 {% extends "layouts/app_shell.html" %}
 {% block title %}{{ heading }}{% endblock %}
+
 {% block head %}
   {{ super() }}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
 {% endblock %}
+
 {% block content %}
 <div class="marketplace-page marketplace-form-page">
-  <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">? Back to Marketplace</a>
-  <h1>{{ heading }}</h1>
-  <p class="marketplace-intro">Give students the details they need to make a decision.</p>
 
-  <section class="card card--pad-lg">
-    <form method="post" novalidate class="form">
-      {{ form.hidden_tag() }}
+  <a class="marketplace-form-back" href="{{ url_for('marketplace.index') }}">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Back to Marketplace
+  </a>
 
-      <label class="form__field">
-        <span>{{ form.title.label.text }}</span>
-        {{ form.title(placeholder="e.g. Scientific calculator") }}
-        {% for error in form.title.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
-      </label>
+  <header class="marketplace-form-header">
+    <div>
+      <span class="marketplace-form-eyebrow">SELL ON CAMPUS OS</span>
+      <h1>{{ heading }}</h1>
+      <p>Give your product a great presentation. Add clear details and photos to help students buy with confidence.</p>
+    </div>
+    <div class="marketplace-form-header-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21M8 5.3l8 4.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </header>
 
-      <label class="form__field">
-        <span>{{ form.description.label.text }}</span>
-        {{ form.description(rows="5", placeholder="Describe the item's condition, features and other useful details") }}
-        {% for error in form.description.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
-      </label>
+  <div class="marketplace-form-layout">
 
-      <div class="marketplace-form-grid">
-        <label class="form__field">
-          <span>{{ form.category.label.text }}</span>
-          {{ form.category() }}
-          {% for error in form.category.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
-        </label>
-        <label class="form__field">
-          <span>{{ form.price.label.text }}</span>
-          {{ form.price(placeholder="0.00", min="0", step="0.01") }}
-          {% for error in form.price.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
-        </label>
+    <main class="marketplace-form-main">
+      <form method="post"
+            enctype="multipart/form-data"
+            novalidate
+            class="marketplace-product-form"
+            id="marketplace-product-form">
+
+        {{ form.hidden_tag() }}
+
+        <!-- Product information -->
+        <section class="marketplace-form-section">
+          <div class="marketplace-form-section-heading">
+            <div class="marketplace-form-section-number">01</div>
+            <div>
+              <h2>Product information</h2>
+              <p>Start with the basics of what you're selling.</p>
+            </div>
+          </div>
+
+          <div class="marketplace-form-fields">
+            <label class="marketplace-field marketplace-field--full">
+              <span>{{ form.title.label.text }}</span>
+              {{ form.title(placeholder="e.g. Scientific calculator") }}
+              {% for error in form.title.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+
+            <label class="marketplace-field marketplace-field--full">
+              <span>{{ form.description.label.text }}</span>
+              {{ form.description(rows="5", placeholder="Describe the product, its features, condition and anything a buyer should know...") }}
+              <small class="marketplace-field-hint">Be clear and honest. Helpful descriptions make buyers more confident.</small>
+              {% for error in form.description.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+
+            <label class="marketplace-field">
+              <span>{{ form.category.label.text }}</span>
+              {{ form.category() }}
+              {% for error in form.category.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+
+            <label class="marketplace-field">
+              <span>{{ form.condition.label.text }}</span>
+              {{ form.condition() }}
+              {% for error in form.condition.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+          </div>
+        </section>
+
+        <!-- Pricing and stock -->
+        <section class="marketplace-form-section">
+          <div class="marketplace-form-section-heading">
+            <div class="marketplace-form-section-number">02</div>
+            <div>
+              <h2>Pricing & availability</h2>
+              <p>Set your price and tell buyers how many are available.</p>
+            </div>
+          </div>
+
+          <div class="marketplace-form-fields">
+            <label class="marketplace-field">
+              <span>{{ form.price.label.text }}</span>
+              <div class="marketplace-price-input">
+                <span>₦</span>
+                {{ form.price(placeholder="0.00", min="0", step="0.01") }}
+              </div>
+              {% for error in form.price.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+
+            <label class="marketplace-field">
+              <span>{{ form.stock_quantity.label.text }}</span>
+              {{ form.stock_quantity(min="0", max="10000") }}
+              {% for error in form.stock_quantity.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+          </div>
+        </section>
+
+        <!-- Pickup information -->
+        <section class="marketplace-form-section">
+          <div class="marketplace-form-section-heading">
+            <div class="marketplace-form-section-number">03</div>
+            <div>
+              <h2>Pickup details</h2>
+              <p>Help students know where they can collect their order.</p>
+            </div>
+          </div>
+
+          <div class="marketplace-form-fields">
+            <label class="marketplace-field marketplace-field--full">
+              <span>{{ form.campus_id.label.text }}</span>
+              {{ form.campus_id() }}
+              {% for error in form.campus_id.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+
+            <label class="marketplace-field marketplace-field--full">
+              <span>{{ form.pickup_area.label.text }}</span>
+              {{ form.pickup_area(placeholder="e.g. Block C, Student Village, Main Gate") }}
+              <small class="marketplace-field-hint">Give a recognisable pickup location. Avoid sharing your private home address.</small>
+              {% for error in form.pickup_area.errors %}
+                <small class="form__error">{{ error }}</small>
+              {% endfor %}
+            </label>
+          </div>
+        </section>
+
+        <!-- Product photos -->
+        <section class="marketplace-form-section marketplace-form-section--photos">
+          <div class="marketplace-form-section-heading">
+            <div class="marketplace-form-section-number">04</div>
+            <div>
+              <h2>Product photos</h2>
+              <p>Show buyers exactly what they're getting.</p>
+            </div>
+          </div>
+
+          {% if existing_images %}
+            <div class="marketplace-existing-photos">
+              <h3>Current photos</h3>
+              <div class="marketplace-photo-grid marketplace-photo-grid--existing">
+                {% for key in existing_images %}
+                  <label class="marketplace-photo-item">
+                    <img src="{{ image_url(key) }}" alt="Existing product photo">
+                    <span class="marketplace-photo-remove">
+                      <input type="checkbox" name="remove_images" value="{{ key }}">
+                      <span>Remove</span>
+                    </span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          <label class="marketplace-upload-zone" for="marketplace-images">
+            <span class="marketplace-upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <strong>Click to upload photos</strong>
+            <span>or choose images from your device</span>
+            <small>JPEG, PNG or WebP · Maximum 3 MB per photo</small>
+            <input
+              type="file"
+              id="marketplace-images"
+              name="images"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+            >
+          </label>
+
+          <div class="marketplace-photo-status">
+            <span id="marketplace-photo-count"></span>
+            <small>Maximum {{ max_images }} photos in total</small>
+          </div>
+
+          <div class="marketplace-photo-grid" id="marketplace-photo-previews"></div>
+          <small class="form__error marketplace-photo-error" id="marketplace-photo-error" hidden></small>
+        </section>
+
+        <div class="marketplace-form-footer">
+          <a class="marketplace-form-cancel" href="{{ url_for('marketplace.index') }}">Cancel</a>
+          {{ form.submit(class="marketplace-form-submit") }}
+        </div>
+
+      </form>
+    </main>
+
+    <aside class="marketplace-form-sidebar">
+      <div class="marketplace-form-tip-card">
+        <span class="marketplace-form-tip-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.5a7 7 0 0 0-4.5 12.36c.8.67 1.25 1.5 1.25 2.39h6.5c0-.89.45-1.72 1.25-2.39A7 7 0 0 0 12 3.5Z" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M9.5 21h5M9 18.25h6M12 7v4m-2-2h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <h3>Make your listing stand out</h3>
+        <p>A little extra effort can make a big difference to how buyers see your product.</p>
+
+        <ul>
+          <li>
+            <span class="marketplace-tip-check">✓</span>
+            Use a clear, accurate product title.
+          </li>
+          <li>
+            <span class="marketplace-tip-check">✓</span>
+            Upload bright photos of the actual item.
+          </li>
+          <li>
+            <span class="marketplace-tip-check">✓</span>
+            Describe any defects honestly.
+          </li>
+          <li>
+            <span class="marketplace-tip-check">✓</span>
+            Set a clear pickup location.
+          </li>
+        </ul>
       </div>
 
-      <label class="form__field">
-        <span>{{ form.stock_quantity.label.text }}</span>
-        {{ form.stock_quantity(min="0", max="10000") }}
-        {% for error in form.stock_quantity.errors %}<small class="form__error">{{ error }}</small>{% endfor %}
-      </label>
-
-      <p class="marketplace-form-note">Listings are visible to students at your university. Product photos will be supported in a later update.</p>
-
-      <div class="row" style="gap: var(--sp-2);">
-        <a class="btn btn--ghost" href="{{ url_for('marketplace.index') }}">Cancel</a>
-        {{ form.submit(class="btn btn--primary") }}
+      <div class="marketplace-form-safety">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3 4.5 6v5.5c0 4.5 3.2 7.8 7.5 9.5 4.3-1.7 7.5-5 7.5-9.5V6L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <strong>Keep it genuine</strong>
+          <p>Only list items you are authorised to sell. Accurate information helps keep the campus marketplace trustworthy.</p>
+        </div>
       </div>
-    </form>
-  </section>
+    </aside>
+
+  </div>
 </div>
+
+<script>
+(() => {
+  const maxImages = {{ max_images|tojson }};
+  const input = document.getElementById("marketplace-images");
+  const previews = document.getElementById("marketplace-photo-previews");
+  const countLabel = document.getElementById("marketplace-photo-count");
+  const errorLabel = document.getElementById("marketplace-photo-error");
+
+  const existing = Array.from(document.querySelectorAll(
+    '.marketplace-photo-grid--existing input[name="remove_images"]'
+  ));
+
+  if (!input || !previews || !countLabel || !errorLabel) return;
+
+  let previewUrls = [];
+
+  function remainingExisting() {
+    return existing.filter(item => !item.checked).length;
+  }
+
+  function updateCount() {
+    const available = Math.max(0, maxImages - remainingExisting());
+    const selected = input.files ? input.files.length : 0;
+    const remaining = Math.max(0, available - selected);
+
+    countLabel.textContent = `You can add ${remaining} more photo(s).`;
+  }
+
+  function clearPreviews() {
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
+    previews.replaceChildren();
+  }
+
+  function showError(message) {
+    errorLabel.textContent = message;
+    errorLabel.hidden = !message;
+  }
+
+  input.addEventListener("change", () => {
+    clearPreviews();
+    showError("");
+
+    const files = Array.from(input.files || []);
+    const available = maxImages - remainingExisting();
+
+    if (files.length > available) {
+      input.value = "";
+      showError(`You can select only ${available} more photo(s).`);
+      updateCount();
+      return;
+    }
+
+    for (const file of files) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        input.value = "";
+        clearPreviews();
+        showError("Only JPEG, PNG and WebP photos are supported.");
+        updateCount();
+        return;
+      }
+
+      if (file.size > 3 * 1024 * 1024) {
+        input.value = "";
+        clearPreviews();
+        showError("Each photo must be 3 MB or smaller.");
+        updateCount();
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      previewUrls.push(url);
+
+      const item = document.createElement("div");
+      item.className = "marketplace-photo-item marketplace-photo-item--preview";
+
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "Selected product photo preview";
+
+      item.appendChild(image);
+      previews.appendChild(item);
+    }
+
+    updateCount();
+  });
+
+  existing.forEach(item => {
+    item.addEventListener("change", updateCount);
+  });
+
+  updateCount();
+})();
+</script>
 {% endblock %}

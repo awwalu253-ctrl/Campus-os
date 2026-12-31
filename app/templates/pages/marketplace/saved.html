@@ -1,0 +1,188 @@
+
+{% extends "layouts/app_shell.html" %}
+{% block title %}Saved items{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="marketplace-page marketplace-saved-page">
+
+  <header class="saved-header">
+    <div class="saved-header__content">
+      <a class="saved-back-link" href="{{ url_for('marketplace.index') }}">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round"/>
+        </svg>
+        Marketplace
+      </a>
+
+      <span class="saved-eyebrow">YOUR COLLECTION</span>
+      <h1>Saved items<span>.</span></h1>
+      <p>Keep track of the things you love and come back when you're ready.</p>
+    </div>
+
+    {% include "pages/marketplace/_cart_link.html" %}
+    
+    {% if products %}
+    <div class="saved-count">
+      <strong>{{ products|length }}</strong>
+      <span>{{ "item" if products|length == 1 else "items" }} saved</span>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if products %}
+  <section class="saved-listings">
+    <div class="saved-listings__heading">
+      <div>
+        <h2>Your wishlist</h2>
+        <p>Items you've bookmarked for later.</p>
+      </div>
+    </div>
+
+    <div class="marketplace-grid">
+      {% for product in products %}
+      <article class="marketplace-card saved-card">
+
+        <a class="marketplace-card__link"
+           href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+
+          <div class="marketplace-card__image">
+            {% if product.image_keys %}
+            <img src="{{ image_url(product.image_keys[0]) }}"
+                 alt="{{ product.title }}" loading="lazy">
+            {% else %}
+            <div class="marketplace-card__placeholder">
+              <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <path d="M8 16h32l-3 25H11L8 16Z"
+                      stroke="currentColor" stroke-width="1.8"/>
+                <path d="M17 18v-5a7 7 0 0 1 14 0v5"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round"/>
+              </svg>
+            </div>
+            {% endif %}
+
+            <span class="saved-card__bookmark" aria-label="Saved item">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75Z"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+
+          <div class="marketplace-card__body">
+            <span class="marketplace-category">
+              {{ product.category.replace("_", " ")|title }}
+            </span>
+
+            <h2>{{ product.title }}</h2>
+
+            <p class="marketplace-card__description">
+              {{ product.description|truncate(105) }}
+            </p>
+
+            <strong class="marketplace-price">
+              ₦{{ "{:,.2f}".format(product.price) }}
+            </strong>
+
+            <div class="marketplace-listing__availability">
+              {% if product.stock_quantity > 0 %}
+              <span class="marketplace-status marketplace-status--active">In stock</span>
+              <small>{{ product.stock_quantity }} available</small>
+              {% else %}
+              <span class="marketplace-status">Out of stock</span>
+              {% endif %}
+            </div>
+
+            {% if product.business and product.business.status == "approved" %}
+            <span class="marketplace-card__seller saved-card__business">
+              {% if product.business.logo_key %}
+              <img src="{{ image_url(product.business.logo_key) }}"
+                   alt="" loading="lazy">
+              {% endif %}
+              <span>{{ product.business.name }}</span>
+            </span>
+            {% else %}
+            <span class="marketplace-card__seller">
+              Listed by {{ product.seller.display_name }}
+            </span>
+            {% endif %}
+
+            {% if product.campus %}
+            <span class="marketplace-card__seller saved-card__campus">
+              {{ product.campus.name }}
+            </span>
+            {% endif %}
+          </div>
+        </a>
+
+        {% if product.business and product.business.status == "approved" %}
+        <a class="saved-card__store-link"
+           href="{{ url_for('marketplace.business_storefront', business_id=product.business.id) }}">
+          Visit store
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round"/>
+          </svg>
+        </a>
+        {% endif %}
+
+        <form method="post"
+              action="{{ url_for('marketplace.unsave', product_id=product.id) }}"
+              class="saved-card__remove-form">
+          {{ action_form.hidden_tag() }}
+          <button class="saved-card__remove" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3"
+                    stroke="currentColor" stroke-width="1.7"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Remove saved
+          </button>
+        </form>
+
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% else %}
+  <section class="saved-empty">
+    <div class="saved-empty__illustration">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M17 9.5A4.5 4.5 0 0 1 21.5 5h21A4.5 4.5 0 0 1 47 9.5V57L32 47.5 17 57V9.5Z"
+              stroke="currentColor" stroke-width="2"
+              stroke-linejoin="round"/>
+        <path d="M25 24h14M25 32h10" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <span class="saved-eyebrow">YOUR WISHLIST</span>
+    <h2>Nothing saved yet.</h2>
+    <p>
+      Found something interesting? Save it here so you can easily
+      find it whenever you're ready.
+    </p>
+
+    <a class="saved-empty__button" href="{{ url_for('marketplace.index') }}">
+      Explore marketplace
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round"/>
+      </svg>
+    </a>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}

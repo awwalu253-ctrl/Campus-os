@@ -1,154 +1,298 @@
 {% extends "layouts/app_shell.html" %}
-{% block title %}Profile{% endblock %}
+
+{% block title %}My Profile{% endblock %}
+
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/onboarding.css') }}">
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/profile.css') }}">
 {% endblock %}
+
 {% block content %}
+<div class="profile-page">
 
-<section class="profile-header">
-
-<section class="profile-header">
-  <span class="avatar avatar--lg">
-    {{ current_user.display_name[:1]|upper }}
-  </span>
-  <div class="grow">
-    <h1 class="profile-header__name">{{ current_user.display_name }}</h1>
-    <p class="profile-header__email">{{ current_user.email }}</p>
-    <small class="muted">
-      {% if email_verified %}
-        Email verified
-      {% else %}
-        Email not verified
-      {% endif %}
-    </small>
-  </div>
-</section>
-
-<section class="card card--pad-lg" style="margin-top: var(--sp-4);">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-    <h2 style="font-size:var(--fs-lg); margin:0;">Personal information</h2>
-    <a class="btn btn--secondary btn--sm" href="{{ url_for('users.edit_profile') }}">
-      Edit profile
-    </a>
-  </div>
-
-  <div class="profile-list" style="margin-top:var(--sp-3);">
-    <div class="profile-list__row">
-      <span>Full name</span>
-      <strong>{{ current_user.display_name }}</strong>
+  <!-- Profile hero -->
+  <section class="profile-hero">
+    <div class="profile-hero__top">
+      <span class="profile-hero__eyebrow">YOUR ACCOUNT</span>
+      <a class="profile-hero__edit" href="{{ url_for('users.edit_profile') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
+        </svg>
+        Edit profile
+      </a>
     </div>
-    <div class="profile-list__row">
-      <span>Email address</span>
-      <strong>{{ current_user.email }}</strong>
-    </div>
-    <div class="profile-list__row">
-      <span>Phone number</span>
-      <strong>{{ current_user.phone or 'Not provided' }}</strong>
-    </div>
-  </div>
-</section>
 
-<section class="card card--pad-lg" style="margin-top:var(--sp-4);">
-  <h2 style="font-size:var(--fs-lg); margin:0 0 var(--sp-3);">
-    Academic information
-  </h2>
+    <div class="profile-hero__identity">
+      <div class="profile-avatar">
+        {{ current_user.display_name[:1]|upper }}
+        <span class="profile-avatar__status"></span>
+      </div>
 
-  {% for item in academic_details %}
-    <div class="profile-list__row">
-      <span>{{ item.label }}</span>
-      <strong>{{ item.value }}</strong>
-    </div>
-  {% endfor %}
-</section>
+      <div class="profile-hero__details">
+        <h1>{{ current_user.display_name }}</h1>
+        <p>{{ current_user.email }}</p>
 
-
-<ul class="profile-list">
-  <li>
-    <a class="profile-list__row" href="{{ url_for('users.edit_profile') }}">
-      <span class="profile-list__left">
-        <span class="profile-list__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/>
+        <span class="profile-verification {% if email_verified %}is-verified{% else %}is-unverified{% endif %}">
+          {% if email_verified %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="m5 12 4 4L19 6" />
           </svg>
-        </span>
-        <span>Edit profile</span>
-      </span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-    </a>
-  </li>
-  <li>
-    <div class="profile-list__row">
-      <span class="profile-list__left">
-        <span class="profile-list__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M12 3v18"/>
+          Email verified
+          {% else %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v4m0 4h.01" />
           </svg>
+          Email not verified
+          {% endif %}
         </span>
-        <span>University</span>
-      </span>
-      <span class="muted" style="font-size: var(--fs-sm);">
-        {% if university %}
-          {{ university.name }}{% if university.state %} · {{ university.state }}{% endif %}
-        {% else %}
-          —
-        {% endif %}
-      </span>
+      </div>
     </div>
-  </li>
-  <li>
-    <div class="profile-list__row">
-      <span class="profile-list__left">
-        <span class="profile-list__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14"/><path d="M15 6v14"/>
-          </svg>
-        </span>
-        <span>Campus</span>
-      </span>
-      <span class="muted" style="font-size: var(--fs-sm);">
-        {% if campus %}{{ campus.name }}{% else %}—{% endif %}
-      </span>
-    </div>
-  </li>
-</ul>
 
-<section
-  id="push-card"
-  class="card"
-  style="margin-top: var(--sp-4); display: none;"
-  data-vapid-endpoint="{{ url_for('notifications.vapid_public_key') }}"
-  data-subscribe-endpoint="{{ url_for('notifications.subscribe') }}"
-  data-unsubscribe-endpoint="{{ url_for('notifications.unsubscribe') }}">
-  <div style="display:flex; align-items:flex-start; gap: var(--sp-3);">
-    <span class="profile-list__icon" style="flex:0 0 auto; background: var(--color-accent-soft); color: var(--color-primary);">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+    <div class="profile-hero__bottom">
+      <span>Campus OS member</span>
+      <span class="profile-hero__brand-mark">C<span>.</span>OS</span>
+    </div>
+  </section>
+
+
+  <!-- Personal information -->
+  <section class="profile-panel">
+    <div class="profile-panel__heading">
+      <div>
+        <span class="profile-panel__kicker">ABOUT YOU</span>
+        <h2>Personal information</h2>
+        <p>Your basic account details.</p>
+      </div>
+
+      <span class="profile-panel__heading-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+          stroke-linejoin="round">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 21a7 7 0 0 1 14 0" />
+        </svg>
+      </span>
+    </div>
+
+    <div class="profile-details">
+      <div class="profile-detail">
+        <span class="profile-detail__label">Full name</span>
+        <strong>{{ current_user.display_name }}</strong>
+      </div>
+
+      <div class="profile-detail">
+        <span class="profile-detail__label">Email address</span>
+        <strong>{{ current_user.email }}</strong>
+      </div>
+
+      <div class="profile-detail">
+        <span class="profile-detail__label">Phone number</span>
+        <strong>{{ current_user.phone or 'Not provided' }}</strong>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Academic information -->
+  <section class="profile-panel">
+    <div class="profile-panel__heading">
+      <div>
+        <span class="profile-panel__kicker">YOUR EDUCATION</span>
+        <h2>Academic information</h2>
+        <p>Your academic profile and campus details.</p>
+      </div>
+
+      <span class="profile-panel__heading-icon profile-panel__heading-icon--academic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="m3 9 9-5 9 5-9 5-9-5Z" />
+          <path d="M7 11v5c3 3 7 3 10 0v-5" />
+          <path d="M21 9v6" />
+        </svg>
+      </span>
+    </div>
+
+    {% if academic_details %}
+    <div class="profile-details">
+      {% for item in academic_details %}
+      <div class="profile-detail">
+        <span>{{ item.label }}</span>
+        <strong>{{ item.value }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="profile-academic-empty">
+      <p>Your academic information hasn't been added yet.</p>
+      <a href="{{ url_for('users.edit_profile') }}">Update your profile</a>
+    </div>
+    {% endif %}
+  </section>
+
+
+  <!-- Marketplace information -->
+  <section class="profile-panel">
+    <div class="profile-panel__heading">
+      <div>
+        <span class="profile-panel__kicker">SELLER DETAILS</span>
+        <h2>Marketplace information</h2>
+        <p>Your seller identity and contact preferences.</p>
+      </div>
+    </div>
+
+    <div class="profile-details">
+      <div class="profile-detail">
+        <span class="profile-detail__label">Business name</span>
+        <strong>
+          {{ current_user.profile.marketplace_business_name if current_user.profile and
+          current_user.profile.marketplace_business_name else 'Not provided' }}
+        </strong>
+      </div>
+
+      <div class="profile-detail">
+        <span class="profile-detail__label">Marketplace phone visibility</span>
+        <strong>
+          {{ 'Visible on listings' if current_user.marketplace_phone_public else 'Hidden' }}
+        </strong>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Private student information -->
+  <section class="profile-panel">
+    <div class="profile-panel__heading">
+      <div>
+        <span class="profile-panel__kicker">PRIVATE INFORMATION</span>
+        <h2>Student identification</h2>
+        <p>This information is displayed only on your own account.</p>
+      </div>
+    </div>
+
+    <div class="profile-details">
+      <div class="profile-detail">
+        <span class="profile-detail__label">Matriculation number</span>
+        <strong>
+          {{ current_user.profile.matric_no if current_user.profile and current_user.profile.matric_no else 'Not
+          provided' }}
+        </strong>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Account information -->
+  <section class="profile-panel">
+    <div class="profile-panel__heading">
+      <div>
+        <span class="profile-panel__kicker">ACCOUNT OVERVIEW</span>
+        <h2>Account information</h2>
+        <p>Details about your Campus OS account.</p>
+      </div>
+    </div>
+
+    <div class="profile-details">
+      <div class="profile-detail">
+        <span class="profile-detail__label">Account type</span>
+        <strong>{{ current_user.role.replace('_', ' ')|title }}</strong>
+      </div>
+
+      <div class="profile-detail">
+        <span class="profile-detail__label">Account status</span>
+        <strong>{{ current_user.status|title }}</strong>
+      </div>
+
+      <div class="profile-detail">
+        <span class="profile-detail__label">Date joined</span>
+        <strong>
+          {{ current_user.created_at.strftime('%d %B %Y') if current_user.created_at else 'Unavailable' }}
+        </strong>
+      </div>
+
+      <div class="profile-detail">
+        <span class="profile-detail__label">Last login</span>
+        <strong>
+          {{ current_user.last_login_at.strftime('%d %B %Y, %I:%M %p') if current_user.last_login_at else 'Unavailable'
+          }}
+        </strong>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Notifications -->
+  <section id="push-card" class="profile-notification" style="display: none;"
+    data-vapid-endpoint="{{ url_for('notifications.vapid_public_key') }}"
+    data-subscribe-endpoint="{{ url_for('notifications.subscribe') }}"
+    data-unsubscribe-endpoint="{{ url_for('notifications.unsubscribe') }}">
+
+    <span class="profile-notification__icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
     </span>
-    <div class="grow">
-      <h2 id="push-card-title" style="font-size: var(--fs-md); font-weight: 600; margin: 0 0 4px;">
-        Enable notifications
-      </h2>
-      <p id="push-card-body" class="muted" style="margin: 0 0 var(--sp-3); font-size: var(--fs-sm);">
+
+    <div class="profile-notification__content">
+      <h2 id="push-card-title">Enable notifications</h2>
+      <p id="push-card-body">
         Get alerts about safety reports on your campus, even when Campus OS is closed.
       </p>
-      <button
-        type="button"
-        id="push-card-button"
-        class="btn btn--primary btn--sm">
+
+      <button type="button" id="push-card-button" class="btn btn--primary btn--sm">
         Enable notifications
       </button>
-      <p id="push-card-status" class="muted" style="margin: var(--sp-2) 0 0; font-size: var(--fs-xs); display:none;"></p>
+
+      <p id="push-card-status" class="profile-notification__status" style="display:none;"></p>
     </div>
-  </div>
-</section>
+  </section>
 
-<section style="margin-top: var(--sp-4);">
-  <form method="post" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn btn--ghost btn--block">Sign out</button>
-  </form>
-</section>
 
+  <!-- Account actions -->
+  <section class="profile-account">
+    <div class="profile-account__heading">
+      <span class="profile-panel__kicker">ACCOUNT</span>
+      <h2>Account actions</h2>
+    </div>
+
+    <a class="profile-account__link" href="{{ url_for('users.edit_profile') }}">
+      <span class="profile-account__link-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
+        </svg>
+      </span>
+      <span>
+        <strong>Edit profile</strong>
+        <small>Update your personal and academic details</small>
+      </span>
+      <svg class="profile-account__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="m9 18 6-6-6-6" />
+      </svg>
+    </a>
+
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="profile-logout">
+        <span class="profile-logout__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M10 17l5-5-5-5" />
+            <path d="M15 12H3" />
+            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+          </svg>
+        </span>
+        <span>Sign out</span>
+      </button>
+    </form>
+  </section>
+
+</div>
 {% endblock %}

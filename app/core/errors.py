@@ -1,5 +1,6 @@
 from flask import render_template, request, jsonify
 from werkzeug.exceptions import HTTPException
+from jinja2 import TemplateNotFound
 
 
 def _wants_json() -> bool:
@@ -23,4 +24,18 @@ def register(app):
     def _render(code: int, message: str):
         if _wants_json():
             return jsonify(error={"code": code, "message": message}), code
-        return render_template(f"errors/{code}.html", code=code, message=message), code
+
+        try:
+            page = render_template(
+                f"errors/{code}.html",
+                code=code,
+                message=message,
+            )
+        except TemplateNotFound:
+            page = render_template(
+                "errors/500.html",
+                code=code,
+                message=message,
+            )
+
+        return page, code

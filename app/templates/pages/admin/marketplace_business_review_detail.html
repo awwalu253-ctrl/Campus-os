@@ -1,0 +1,112 @@
+
+{% extends "layouts/admin.html" %}
+
+{% block title %}Review {{ business.name }}{% endblock %}
+{% block page_title %}Business Application{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="admin-panel__header">
+    <div>
+      <h2>{{ business.name }}</h2>
+      <p>Review this business profile before making an approval decision.</p>
+    </div>
+    <span class="admin-pill">Pending review</span>
+  </div>
+
+  <div class="admin-detail-grid">
+    <div>
+      <span class="admin-detail-label">Business name</span>
+      <strong>{{ business.name }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Owner</span>
+      <strong>{{ business.owner.display_name if business.owner else "Unknown" }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Owner email</span>
+      <strong>{{ business.owner.email if business.owner else "Unavailable" }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Category</span>
+      <strong>{{ business.category|replace("_", " ")|title }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Phone number</span>
+      <strong>{{ business.phone_number }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">WhatsApp number</span>
+      <strong>{{ business.whatsapp_number or "Not provided" }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Campus</span>
+      <strong>{{ business.campus.name if business.campus else "No campus selected" }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Location</span>
+      <strong>{{ business.location or "Not provided" }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">University</span>
+      <strong>{{ business.university.name if business.university else "Unknown" }}</strong>
+    </div>
+
+    <div>
+      <span class="admin-detail-label">Submitted</span>
+      <strong>
+        {{ business.submitted_at.strftime("%d %b %Y, %H:%M") if business.submitted_at else "Unknown" }}
+      </strong>
+    </div>
+  </div>
+
+  <div class="admin-detail-section">
+    <h3>Description</h3>
+    <p>{{ business.description or "No description provided." }}</p>
+  </div>
+
+  <div class="admin-detail-actions">
+    <form method="post"
+          action="{{ url_for('marketplace_admin.approve', business_id=business.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="admin-button admin-button--primary">
+        Approve business
+      </button>
+    </form>
+  </div>
+
+  <div class="admin-detail-section">
+    <h3>Reject application</h3>
+    <form method="post"
+          action="{{ url_for('marketplace_admin.reject', business_id=business.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label for="reason">Reason for rejection</label>
+      <textarea id="reason"
+                name="reason"
+                rows="4"
+                maxlength="1000"
+                required
+                placeholder="Explain what needs to be corrected before this business can be approved."></textarea>
+
+      <button type="submit" class="admin-button admin-button--danger">
+        Reject application
+      </button>
+    </form>
+  </div>
+
+  <p>
+    <a href="{{ url_for('marketplace_admin.review_queue') }}">
+      Back to business applications
+    </a>
+  </p>
+</section>
+{% endblock %}

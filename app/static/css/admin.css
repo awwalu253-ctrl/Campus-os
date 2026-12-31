@@ -373,7 +373,7 @@
   }
   .admin-sidebar-backdrop {
     position: fixed; inset: 0;
-    background: rgba(23, 35, 63, 0.45);
+    background: rgba(25, 45, 39, 0.35);
     z-index: 50;
   }
   .admin-topbar__toggle { display: inline-flex; }

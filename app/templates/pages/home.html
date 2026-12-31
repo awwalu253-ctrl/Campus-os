@@ -1,143 +1,296 @@
 {% extends "layouts/app_shell.html" %}
 {% block title %}Home{% endblock %}
+
 {% block head %}
 {{ super() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">
 {% endblock %}
+
 {% block content %}
 <div class="home-page">
 
-  <section class="greeting">
-    <h1>Good day, {{ current_user.display_name.split()[0] }}</h1>
-    <p class="muted">
-      {% if current_user.profile and current_user.profile.university_id %}
-      Your campus
-      {% else %}
-      Set up your campus
-      {% endif %}
-    </p>
+  <!-- Welcome hero -->
+  <section class="home-hero">
+    <div class="home-hero__content">
+      <span class="home-hero__eyebrow">
+        <span class="home-hero__dot"></span>
+        YOUR CAMPUS. ONE PLACE.
+      </span>
+
+      <h1>
+        Good day,<br>
+        <span>{{ current_user.display_name.split()[0] }}</span>
+      </h1>
+
+      <p>
+        {% if current_user.profile and current_user.profile.university_id %}
+          Everything happening around your campus, all in one place.
+        {% else %}
+          Your campus experience starts here. Set up your campus to get started.
+        {% endif %}
+      </p>
+
+      <div class="home-hero__actions">
+        <a href="{{ url_for('maps.index') }}" class="home-hero__button">
+          Explore campus
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="home-hero__art" aria-hidden="true">
+      <div class="home-hero__orbit home-hero__orbit--one"></div>
+      <div class="home-hero__orbit home-hero__orbit--two"></div>
+      <div class="home-hero__symbol">
+        <svg viewBox="0 0 100 100" fill="none">
+          <path d="M50 8 91 31v38L50 92 9 69V31L50 8Z"
+                stroke="currentColor" stroke-width="1.5"/>
+          <path d="m50 8 41 23-41 23L9 31 50 8Z"
+                stroke="currentColor" stroke-width="1.5"/>
+          <path d="M50 54v38M9 31v38m82-38v38"
+                stroke="currentColor" stroke-width="1.5"/>
+          <path d="m32 40 18 10 18-10M32 40v17l18 10 18-10V40"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="home-hero__spark home-hero__spark--one"></span>
+      <span class="home-hero__spark home-hero__spark--two"></span>
+      <span class="home-hero__spark home-hero__spark--three"></span>
+    </div>
   </section>
 
-  <section class="card card--pad-lg home-pulse" style="margin-top: var(--sp-4);">
-    <div class="card__head">
-      <div>
-        <h2 class="card__title">Campus Pulse</h2>
-        <p class="card__sub">What's happening right now</p>
+
+  <!-- Campus Pulse -->
+  <section class="home-pulse card card--pad-lg">
+
+    <div class="home-section-heading">
+      <div class="home-section-heading__main">
+        <span class="home-section-heading__icon home-section-heading__icon--pulse">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l3-9 4 18 3-9h4"/>
+          </svg>
+        </span>
+
+        <div>
+          <h2 class="card__title">Campus Pulse</h2>
+          <p class="card__sub">What's happening around campus</p>
+        </div>
       </div>
-      <a class="btn btn--subtle btn--sm" href="{{ url_for('pulse.index') }}">See all</a>
+
+      <a class="home-text-link" href="{{ url_for('pulse.index') }}">
+        View all
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
     </div>
 
     {% if not live_reports %}
-    <div class="empty">
-      <div class="empty__icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-          stroke-linejoin="round">
-          <path d="M3 12h4l3-9 4 18 3-9h4" />
-        </svg>
+      <div class="home-pulse-empty">
+        <div class="home-pulse-empty__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l3-9 4 18 3-9h4"/>
+          </svg>
+        </div>
+        <h3>It's quiet on campus</h3>
+        <p>There are no active reports right now. Be the first to share what's happening.</p>
       </div>
-      <div class="empty__title">Nothing active right now</div>
-      <div class="empty__body">Post a report to help other students.</div>
-    </div>
     {% else %}
-    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;">
-      {% for r in live_reports %}
-      {% set tone = 'green' if r.confidence == 'high' else 'amber' if r.confidence == 'medium' else 'neutral' %}
-      <li style="padding:var(--sp-3) 0;border-bottom:1px solid var(--color-border);">
-        <a href="{{ url_for('pulse.report_detail', report_id=r.id) }}" class="row row--between" style="color:inherit;">
-          <div class="grow">
-            <div style="font-weight:600;text-transform:capitalize;">
-              {{ r.category.replace('_',' ') }}
-            </div>
-            {% if r.description %}
-            <div class="muted" style="font-size:var(--fs-sm); margin-top:2px;">
-              {{ r.description[:80] }}{% if r.description|length > 80 %}â€¦{% endif %}
-            </div>
-            {% endif %}
-          </div>
-          <span class="pill pill--{{ tone }}">{{ r.confidence }}</span>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
+      <ul class="home-report-list">
+        {% for r in live_reports %}
+          {% set tone = 'green' if r.confidence == 'high' else 'amber' if r.confidence == 'medium' else 'neutral' %}
+
+          <li class="home-report">
+            <a href="{{ url_for('pulse.report_detail', report_id=r.id) }}"
+               class="home-report__link">
+
+              <span class="home-report__indicator"></span>
+
+              <div class="home-report__content">
+                <span class="home-report__category">
+                  {{ r.category.replace('_', ' ') }}
+                </span>
+
+                {% if r.description %}
+                  <span class="home-report__description">
+                    {{ r.description[:100] }}{% if r.description|length > 100 %}…{% endif %}
+                  </span>
+                {% endif %}
+              </div>
+
+              <span class="pill pill--{{ tone }}">
+                {{ r.confidence }}
+              </span>
+
+              <svg class="home-report__arrow" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
     {% endif %}
 
-    <div class="row" style="margin-top: var(--sp-4);">
-      <a class="btn btn--primary" href="{{ url_for('pulse.report_new') }}">Report something</a>
-      <a class="btn btn--ghost" href="{{ url_for('pulse.index') }}">Open Pulse</a>
+    <div class="home-pulse__footer">
+      <a class="btn btn--primary" href="{{ url_for('pulse.report_new') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Share a report
+      </a>
+
+      <a class="btn btn--ghost" href="{{ url_for('pulse.index') }}">
+        Explore Pulse
+      </a>
     </div>
   </section>
 
-  <section class="section">
-    <div class="section__head">
-      <h2 class="section__title">Quick actions</h2>
+
+  <!-- Quick actions -->
+  <section class="home-quick section">
+
+    <div class="home-quick__heading">
+      <div>
+        <span class="home-section-kicker">YOUR CAMPUS TOOLS</span>
+        <h2 class="section__title">Explore Campus OS</h2>
+        <p class="home-quick__description">
+          Everything you need to navigate campus life.
+        </p>
+      </div>
     </div>
+
     <div class="quick-grid">
+
+      <!-- Map -->
       <a class="quick-card quick-card--map" href="{{ url_for('maps.index') }}">
         <span class="quick-card__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" />
-            <path d="M9 4v14" />
-            <path d="M15 6v14" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Z"/>
+            <path d="M9 4v14m6-12v14"/>
           </svg>
         </span>
-        <span class="quick-card__label">Open map</span>
+        <span class="quick-card__label">Campus Map</span>
+        <span class="quick-card__sub">Find your way around campus</span>
+        <span class="quick-card__arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
+          </svg>
+        </span>
       </a>
+
+      <!-- Events -->
       <a class="quick-card quick-card--events" href="{{ url_for('events.index') }}">
         <span class="quick-card__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="17" rx="2" />
-            <path d="M16 2v4M8 2v4M3 10h18" />
-            <path d="M8 14h3" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="2"/>
+            <path d="M16 2v4M8 2v4M3 10h18"/>
+            <path d="M8 14h3m-3 3h5"/>
           </svg>
         </span>
         <span class="quick-card__label">Events</span>
-        <span class="quick-card__sub">Discover campus events</span>
-      </a>
-      <a class="quick-card quick-card--report" href="{{ url_for('pulse.report_new') }}">
-        <span class="quick-card__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M3 12h4l3-9 4 18 3-9h4" />
+        <span class="quick-card__sub">Discover what's happening</span>
+        <span class="quick-card__arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
           </svg>
         </span>
-        <span class="quick-card__label">Post report</span>
       </a>
+
+      <!-- Reports -->
+      <a class="quick-card quick-card--report" href="{{ url_for('pulse.report_new') }}">
+        <span class="quick-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l3-9 4 18 3-9h4"/>
+          </svg>
+        </span>
+        <span class="quick-card__label">Post a Report</span>
+        <span class="quick-card__sub">Keep fellow students informed</span>
+        <span class="quick-card__arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
+          </svg>
+        </span>
+      </a>
+
+      <!-- Marketplace -->
       <a class="quick-card quick-card--marketplace" href="{{ url_for('marketplace.index') }}">
         <span class="quick-card__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 9h18l-1.5-5h-15L3 9Z" />
-            <path d="M5 9v11h14V9M9 20v-6h6v6" />
-            <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h18l-1.5-5h-15L3 9Z"/>
+            <path d="M5 9v11h14V9M9 20v-6h6v6"/>
+            <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
           </svg>
         </span>
         <span class="quick-card__label">Marketplace</span>
         <span class="quick-card__sub">Buy and sell on campus</span>
+        <span class="quick-card__arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
+          </svg>
+        </span>
       </a>
+
+      <!-- Study -->
       <a class="quick-card quick-card--study" href="{{ url_for('study.index') }}">
         <span class="quick-card__icon">
-          <!-- Keep the existing Study SVG icon here -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>
+            <path d="M8 7h8m-8 4h7"/>
+          </svg>
         </span>
         <span class="quick-card__label">Study</span>
         <span class="quick-card__sub">Courses, notes and progress</span>
+        <span class="quick-card__arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
+          </svg>
+        </span>
       </a>
+
+      <!-- Services -->
       <a class="quick-card quick-card--services" href="{{ url_for('services.index') }}">
         <span class="quick-card__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M3 7h18v13H3z" />
-            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            <path d="M3 12h18" />
-            <path d="M10 12v2h4v-2" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7h18v13H3z"/>
+            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <path d="M3 12h18"/>
+            <path d="M10 12v2h4v-2"/>
           </svg>
         </span>
         <span class="quick-card__label">Services</span>
         <span class="quick-card__sub">Find student services</span>
+        <span class="quick-card__arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
+          </svg>
+        </span>
       </a>
+
     </div>
   </section>
-</div>
 
+</div>
 {% endblock %}

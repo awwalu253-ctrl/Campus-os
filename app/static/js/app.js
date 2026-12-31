@@ -102,6 +102,15 @@
 
   document.addEventListener('submit', (e) => {
     if (e.defaultPrevented) return;
+
+    // AJAX forms do not trigger full-page navigation.
+    if (
+      e.target.closest("[data-marketplace-save-form]") ||
+      e.target.closest("[data-marketplace-cart-form]")
+    ) {
+      return;
+    }
+
     beginNavigation();
   });
 

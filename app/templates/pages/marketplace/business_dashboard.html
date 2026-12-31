@@ -1,0 +1,311 @@
+
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}My Business | Marketplace{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="marketplace-page marketplace-business-dashboard">
+
+  <a class="business-dashboard-back" href="{{ url_for('marketplace.index') }}">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M19 12H5m7 7-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Back to Marketplace
+  </a>
+
+  <!-- Dashboard heading -->
+  <header class="business-dashboard-heading">
+    <div>
+      <span class="business-dashboard-eyebrow">SELLER CENTRE</span>
+      <h1>My business</h1>
+      <p>Manage your business, products and storefront from one place.</p>
+    </div>
+
+    {% if business.status == "approved" %}
+      <a class="business-dashboard-primary-action" href="{{ url_for('marketplace.new') }}">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        Sell an item
+      </a>
+    {% endif %}
+  </header>
+
+  <!-- Business identity -->
+  <section class="business-profile-hero">
+    <div class="business-profile-identity">
+      <div class="business-profile-logo">
+        {% if business.logo_key %}
+          <img src="{{ image_url(business.logo_key) }}" alt="{{ business.name }} logo">
+        {% else %}
+          <span aria-hidden="true">{{ business.name[:1]|upper }}</span>
+        {% endif %}
+      </div>
+
+      <div class="business-profile-heading">
+        <span class="business-profile-label">YOUR BUSINESS</span>
+        <h2>{{ business.name }}</h2>
+        <div class="business-profile-meta">
+          <span>{{ business.category.replace("_", " ")|title }}</span>
+          <span class="business-profile-meta-dot"></span>
+          <span>{{ business.campus.name if business.campus else "Campus not specified" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="business-profile-status">
+      <span class="business-profile-status-label">Account status</span>
+      <span class="marketplace-status marketplace-status--{{ business.status }}">
+        <span class="business-status-dot"></span>
+        {{ business.status.replace("_", " ")|title }}
+      </span>
+    </div>
+
+    {% if business.description %}
+      <p class="business-profile-description">{{ business.description }}</p>
+    {% endif %}
+  </section>
+
+  <!-- Account status messages -->
+  {% if business.status == "pending" %}
+    <div class="business-status-notice business-status-notice--pending">
+      <span class="business-notice-icon">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Your business is under review</strong>
+        <p>Your application is awaiting administrator approval. You can still update your business details while you wait.</p>
+      </div>
+    </div>
+
+  {% elif business.status == "rejected" %}
+    <div class="business-status-notice business-status-notice--error">
+      <span class="business-notice-icon">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+          <path d="m9 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Your application was rejected</strong>
+        {% if business.rejection_reason %}
+          <p>Reason: {{ business.rejection_reason }}</p>
+        {% endif %}
+        <p>Update your business information and save your changes to submit your application again.</p>
+      </div>
+    </div>
+
+  {% elif business.status == "suspended" %}
+    <div class="business-status-notice business-status-notice--error">
+      <span class="business-notice-icon">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3 4 7v5c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V7l-8-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M9 9l6 6m0-6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Your business account is suspended</strong>
+        <p>Selling and profile changes are currently unavailable. Contact an administrator for assistance.</p>
+      </div>
+    </div>
+
+  {% elif business.status == "approved" %}
+    <div class="business-status-notice business-status-notice--success">
+      <span class="business-notice-icon">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+          <path d="m8 12 2.5 2.5L16 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Your business is approved</strong>
+        <p>Your storefront is active. You can publish listings and reach students on your campus.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Main dashboard content -->
+  <div class="business-dashboard-grid">
+
+    <div class="business-dashboard-main">
+
+      <!-- Business information -->
+      <section class="business-dashboard-card">
+        <div class="business-card-heading">
+          <div>
+            <span class="business-card-eyebrow">BUSINESS PROFILE</span>
+            <h2>Business information</h2>
+            <p>These details help students identify and contact your business.</p>
+          </div>
+
+          {% if business.status != "suspended" %}
+            <a class="business-card-edit" href="{{ url_for('marketplace.business_edit') }}">
+              Edit details
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m14 5 5 5M4 20l4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10L4 20Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          {% endif %}
+        </div>
+
+        <dl class="business-information-grid">
+          <div>
+            <dt>Business name</dt>
+            <dd>{{ business.name }}</dd>
+          </div>
+
+          <div>
+            <dt>Business category</dt>
+            <dd>{{ business.category.replace("_", " ")|title }}</dd>
+          </div>
+
+          <div>
+            <dt>Phone number</dt>
+            <dd>{{ business.phone_number }}</dd>
+          </div>
+
+          <div>
+            <dt>WhatsApp number</dt>
+            <dd>{{ business.whatsapp_number or "Not provided" }}</dd>
+          </div>
+
+          <div>
+            <dt>Campus</dt>
+            <dd>{{ business.campus.name if business.campus else "Not specified" }}</dd>
+          </div>
+
+          <div>
+            <dt>Pickup area</dt>
+            <dd>{{ business.location or "Not provided" }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Logo management -->
+      <section class="business-dashboard-card business-logo-card">
+        <div class="business-card-heading">
+          <div>
+            <span class="business-card-eyebrow">BRAND IDENTITY</span>
+            <h2>Business logo</h2>
+            <p>Your logo appears beside your business name on product listings.</p>
+          </div>
+        </div>
+
+        <div class="business-logo-management">
+          <div class="business-logo-preview">
+            {% if business.logo_key %}
+              <img src="{{ image_url(business.logo_key) }}" alt="{{ business.name }} logo">
+            {% else %}
+              <span>{{ business.name[:1]|upper }}</span>
+            {% endif %}
+          </div>
+
+          <div class="business-logo-upload-content">
+            {% if business.status != "suspended" %}
+              <strong>{{ "Update your logo" if business.logo_key else "Add a business logo" }}</strong>
+              <p>Choose a clear image that represents your business. Square images work best.</p>
+
+              <form
+                method="POST"
+                action="{{ url_for('marketplace.business_logo_upload') }}"
+                enctype="multipart/form-data"
+                class="business-logo-form"
+              >
+                {{ logo_form.hidden_tag() }}
+
+                <label class="business-logo-file-label" for="business-logo">
+                  Choose image
+                  <input
+                    id="business-logo"
+                    type="file"
+                    name="logo"
+                    accept="image/jpeg,image/png,image/webp"
+                    required
+                  >
+                </label>
+
+                <button type="submit" class="business-logo-submit">Update logo</button>
+              </form>
+
+              <small>JPEG, PNG or WebP. Maximum file size: 3 MB.</small>
+            {% else %}
+              <strong>Logo changes unavailable</strong>
+              <p>You cannot update your business logo while your account is suspended.</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <!-- Seller listings -->
+      {% if business.status == "approved" %}
+        <section class="business-listings-section">
+          <div class="business-listings-heading">
+            <div>
+              <span class="business-card-eyebrow">YOUR PRODUCTS</span>
+              <h2>Manage your listings</h2>
+              <p>Keep your products and availability up to date.</p>
+            </div>
+
+            <a class="business-listing-add" href="{{ url_for('marketplace.new') }}">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Add product
+            </a>
+          </div>
+
+          {% include "pages/marketplace/_seller_listings.html" %}
+        </section>
+      {% endif %}
+
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="business-dashboard-sidebar">
+
+      {% if business.status == "approved" %}
+        <section class="business-storefront-card">
+          <div class="business-storefront-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 10h18l-1.5-6h-15L3 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <span class="business-card-eyebrow">YOUR ONLINE STORE</span>
+          <h3>Your storefront is live</h3>
+          <p>See how your business looks to students browsing the marketplace.</p>
+
+          <a href="{{ url_for('marketplace.business_storefront', business_id=business.id) }}" class="business-storefront-link">
+            View public storefront
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M7 17 17 7M8 7h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </section>
+      {% endif %}
+
+      <section class="business-dashboard-help">
+        <div class="business-help-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.75c-1 .95-1.8 1.2-1.8 2.75M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3>Need help?</h3>
+        <p>Keep your business details accurate and your listings up to date. This helps students shop with confidence.</p>
+      </section>
+
+    </aside>
+  </div>
+
+</div>
+{% endblock %}

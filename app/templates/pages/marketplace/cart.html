@@ -1,0 +1,228 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}Your Cart | Marketplace{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="marketplace-page marketplace-cart-page">
+
+    <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">
+        <span aria-hidden="true">←</span> Continue shopping
+    </a>
+
+    <header class="cart-header">
+        <div>
+            <span class="cart-eyebrow">CAMPUS OS MARKETPLACE</span>
+            <h1>Your cart<span>.</span></h1>
+            <p>Review your items before contacting each seller.</p>
+        </div>
+
+        <div class="cart-header__count">
+            <strong>{{ cart_count }}</strong>
+            <span>{{ "item" if cart_count == 1 else "items" }}</span>
+        </div>
+    </header>
+
+    {% if groups %}
+
+    <div class="cart-layout">
+        <main class="cart-sellers">
+
+            {% for group in groups %}
+            <section class="cart-seller-group">
+
+                <header class="cart-seller-group__header">
+                    <div>
+                        <span class="cart-section-eyebrow">SELLER</span>
+                        <h2>{{ group["seller_name"] }}</h2>
+                        <p>
+                            {{ group["items"]|length }}
+                            {{ "product" if group["items"]|length == 1 else "products" }}
+                        </p>
+                    </div>
+
+                    <span class="cart-seller-group__subtotal">
+                        ₦{{ "{:,.2f}".format(group["subtotal"]) }}
+                    </span>
+                </header>
+
+                <div class="cart-items">
+                    {% for entry in group["items"] %}
+                    {% set product = entry["product"] %}
+                    {% set cart_item = entry["cart_item"] %}
+
+                    <article class="cart-item">
+
+                        <a class="cart-item__image" href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+                            {% if product.image_keys %}
+                            <img src="{{ image_url(product.image_keys[0]) }}" alt="{{ product.title }}" loading="lazy">
+                            {% else %}
+                            <span class="cart-item__placeholder" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none">
+                                    <path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2" />
+                                    <path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" />
+                                </svg>
+                            </span>
+                            {% endif %}
+                        </a>
+
+                        <div class="cart-item__details">
+                            <span class="cart-item__category">
+                                {{ product.category.replace("_", " ")|title }}
+                            </span>
+
+                            <a class="cart-item__title"
+                                href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+                                {{ product.title }}
+                            </a>
+
+                            <strong class="cart-item__price">
+                                ₦{{ "{:,.2f}".format(product.price) }}
+                            </strong>
+
+                            {% if not entry["available"] %}
+                            <p class="cart-item__warning">
+                                This listing is currently unavailable or its stock has changed.
+                            </p>
+                            {% else %}
+                            <p class="cart-item__stock">
+                                {{ product.stock_quantity }} available
+                            </p>
+                            {% endif %}
+
+                            <div class="cart-item__controls">
+
+                                <form method="POST"
+                                    action="{{ url_for('marketplace.cart_update', product_id=product.id) }}"
+                                    class="cart-quantity-form">
+                                    {{ action_form.csrf_token }}
+
+                                    <label for="quantity-{{ product.id }}">Quantity</label>
+
+                                    <input id="quantity-{{ product.id }}" type="number" name="quantity"
+                                        value="{{ cart_item.quantity }}" min="1"
+                                        max="{{ product.stock_quantity if product.stock_quantity > 0 else 1 }}">
+
+                                    <button type="submit">
+                                        Update
+                                    </button>
+                                </form>
+
+                                <form method="POST"
+                                    action="{{ url_for('marketplace.cart_remove', product_id=product.id) }}"
+                                    class="cart-remove-form">
+                                    {{ action_form.csrf_token }}
+
+                                    <button type="submit" class="cart-remove-button">
+                                        Remove
+                                    </button>
+                                </form>
+
+                            </div>
+                        </div>
+
+                        <div class="cart-item__total">
+                            <span>Subtotal</span>
+                            <strong>₦{{ "{:,.2f}".format(entry["line_total"]) }}</strong>
+                        </div>
+
+                    </article>
+                    {% endfor %}
+                </div>
+
+                <footer class="cart-seller-group__footer">
+                    <div class="cart-seller-total">
+                        <span>Seller subtotal</span>
+                        <strong>₦{{ "{:,.2f}".format(group["subtotal"]) }}</strong>
+                    </div>
+
+                    {% if group["can_checkout"] %}
+                    <form method="POST"
+                        action="{{ url_for('marketplace.cart_checkout', seller_id=group['seller_id']) }}">
+                        {{ action_form.csrf_token }}
+
+                        <button type="submit" class="cart-checkout-button">
+                            Continue on WhatsApp
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </form>
+                    {% elif not group["contact_available"] %}
+                    <p class="cart-checkout-notice">
+                        This seller has no available WhatsApp contact.
+                    </p>
+                    {% else %}
+                    <p class="cart-checkout-notice">
+                        Update or remove unavailable items before checkout.
+                    </p>
+                    {% endif %}
+                </footer>
+
+            </section>
+            {% endfor %}
+
+        </main>
+
+        <aside class="cart-summary">
+            <span class="cart-section-eyebrow">ORDER SUMMARY</span>
+            <h2>Cart overview</h2>
+
+            <div class="cart-summary__row">
+                <span>Total items</span>
+                <strong>{{ cart_count }}</strong>
+            </div>
+
+            <div class="cart-summary__row">
+                <span>Seller groups</span>
+                <strong>{{ groups|length }}</strong>
+            </div>
+
+            <div class="cart-summary__divider"></div>
+
+            <p class="cart-summary__note">
+                Your cart contains items from different sellers. Each seller is contacted separately through WhatsApp.
+            </p>
+
+            <p class="cart-summary__disclaimer">
+                No payment is made through Campus OS. Confirm availability, price and pickup details directly with the
+                seller.
+            </p>
+
+            <a href="{{ url_for('marketplace.index') }}" class="cart-continue-button">
+                Continue shopping
+            </a>
+        </aside>
+    </div>
+
+    {% else %}
+
+    <section class="cart-empty">
+        <div class="cart-empty__icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+                <path d="M10 14h6l6 29h27l7-21H20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <circle cx="27" cy="52" r="3" stroke="currentColor" stroke-width="2.5" />
+                <circle cx="46" cy="52" r="3" stroke="currentColor" stroke-width="2.5" />
+                <path d="M29 29h14M36 22v14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+        </div>
+
+        <span class="cart-eyebrow">YOUR CART</span>
+        <h2>Your cart is empty</h2>
+        <p>
+            Looks like you haven't added anything yet. Explore the marketplace and find something you like.
+        </p>
+
+        <a href="{{ url_for('marketplace.index') }}" class="cart-empty__button">
+            Explore marketplace
+            <span aria-hidden="true">→</span>
+        </a>
+    </section>
+
+    {% endif %}
+
+</div>
+{% endblock %}

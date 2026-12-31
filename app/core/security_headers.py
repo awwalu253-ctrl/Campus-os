@@ -9,7 +9,7 @@ def register_headers(app):
         "script-src 'self' 'unsafe-inline' https://api.mapbox.com; "
         "style-src 'self' 'unsafe-inline' https://api.mapbox.com https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
-        "img-src 'self' data: blob: https://api.mapbox.com https://*.tiles.mapbox.com; "
+        "img-src 'self' data: blob: https://api.mapbox.com https://*.tiles.mapbox.com https://pvkshjgkauzrjtbpizfo.supabase.co; "
         "connect-src 'self' https://api.mapbox.com https://events.mapbox.com; "
         "worker-src 'self' blob:; "
         "frame-ancestors 'none'; "

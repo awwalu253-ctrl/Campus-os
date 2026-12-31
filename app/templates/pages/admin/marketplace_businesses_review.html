@@ -1,0 +1,66 @@
+
+{% extends "layouts/admin.html" %}
+
+{% block title %}Marketplace Business Review{% endblock %}
+{% block page_title %}Marketplace Business Review{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="admin-panel__header">
+    <div>
+      <h2>Pending business applications</h2>
+      <p>Review student business profiles before allowing them to sell.</p>
+    </div>
+    <span class="admin-pill">{{ businesses|length }} pending</span>
+  </div>
+
+  {% if businesses %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Business</th>
+            <th>Owner</th>
+            <th>Category</th>
+            <th>Campus</th>
+            <th>Submitted</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for business in businesses %}
+            <tr>
+              <td>
+                <strong>{{ business.name }}</strong>
+              </td>
+              <td>
+                {{ business.owner.display_name if business.owner else "Unknown" }}
+              </td>
+              <td>{{ business.category|replace("_", " ")|title }}</td>
+              <td>{{ business.campus.name if business.campus else "No campus selected" }}</td>
+              <td>
+                {% if business.submitted_at %}
+                  {{ business.submitted_at.strftime("%d %b %Y") }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <a class="admin-button admin-button--secondary"
+                   href="{{ url_for('marketplace_admin.detail', business_id=business.id) }}">
+                  Review
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="admin-empty-state">
+      <h3>No pending applications</h3>
+      <p>There are no business profiles waiting for your review.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

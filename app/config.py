@@ -86,7 +86,7 @@ class BaseConfig:
     WTF_CSRF_TIME_LIMIT = None
 
     # ── Uploads ─────────────────────────────────────────
-    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB total request
 
     # ── Branding ────────────────────────────────────────
     DEFAULT_UNIVERSITY_SLUG = os.getenv("DEFAULT_UNIVERSITY_SLUG", "unilorin")
@@ -95,12 +95,13 @@ class BaseConfig:
     MAPBOX_TOKEN = os.getenv("MAPBOX_TOKEN", "")
     POSTGIS_ENABLED = _bool("POSTGIS_ENABLED", True)
 
-    # ── Cloudflare R2 ───────────────────────────────────
-    R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "")
-    R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "")
-    R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "")
-    R2_BUCKET = os.getenv("R2_BUCKET", "")
-    R2_PUBLIC_BASE_URL = os.getenv("R2_PUBLIC_BASE_URL", "")
+    # Supabase Storage
+    SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    SUPABASE_STORAGE_BUCKET = os.getenv(
+        "SUPABASE_STORAGE_BUCKET",
+        "marketplace-images",
+    )
 
     # ── Sentry (optional) ───────────────────────────────
     SENTRY_DSN = os.getenv("SENTRY_DSN", "")

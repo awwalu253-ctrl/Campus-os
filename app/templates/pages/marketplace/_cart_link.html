@@ -1,0 +1,26 @@
+
+<a
+  href="{{ url_for('marketplace.cart') }}"
+  class="btn btn--ghost marketplace-cart-link"
+  aria-label="Shopping cart{% if cart_count %}, {{ cart_count }} items{% endif %}"
+>
+  <span class="marketplace-cart-link__icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+      <circle cx="10" cy="20" r="1" fill="currentColor"/>
+      <circle cx="18" cy="20" r="1" fill="currentColor"/>
+    </svg>
+  </span>
+
+  <span>Cart</span>
+
+  {% if cart_count > 0 %}
+    <span class="marketplace-cart-badge">
+      {{ cart_count if cart_count < 100 else "99+" }}
+    </span>
+  {% endif %}
+</a>

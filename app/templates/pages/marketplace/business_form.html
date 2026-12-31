@@ -1,0 +1,270 @@
+
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}
+  {{ "Edit business profile" if business else "Business profile" }}
+{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="marketplace-page business-profile-form-page">
+
+  <a
+    class="business-profile-back"
+    href="{{ url_for('marketplace.business_profile') if business else url_for('marketplace.index') }}"
+  >
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M19 12H5m7 7-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    {{ "Back to My Business" if business else "Back to Marketplace" }}
+  </a>
+
+  <header class="business-profile-form-header">
+    <div>
+      <span class="business-profile-form-eyebrow">SELLER CENTRE / BUSINESS PROFILE</span>
+      <h1>
+        {{ "Edit business profile" if business else "Create your business profile" }}
+      </h1>
+      <p>
+        {% if business and business.status == "approved" %}
+          Update your business information. Your approval will remain active.
+        {% elif business and business.status == "rejected" %}
+          Correct your business details and save them to submit your application again.
+        {% elif business %}
+          Update your information while your business application is being reviewed.
+        {% else %}
+          Set up your business profile to start selling on your campus marketplace.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="business-profile-form-header-icon">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M3 10h18l-1.5-6h-15L3 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </header>
+
+  {% if business and business.status == "rejected" and business.rejection_reason %}
+    <div class="business-profile-rejection-notice">
+      <div class="business-profile-rejection-icon">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+          <path d="m9 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <strong>Previous application feedback</strong>
+        <p>{{ business.rejection_reason }}</p>
+        <small>Review this feedback and make the necessary corrections before resubmitting.</small>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="business-profile-form-layout">
+
+    <main>
+      <form method="POST" class="business-profile-form">
+        {{ form.hidden_tag() }}
+
+        <!-- Business details -->
+        <section class="business-profile-form-section">
+          <div class="business-profile-section-heading">
+            <span class="business-profile-section-number">01</span>
+            <div>
+              <h2>Business details</h2>
+              <p>Tell students what your business is called and what it offers.</p>
+            </div>
+          </div>
+
+          <div class="business-profile-fields">
+            <div class="business-profile-field business-profile-field--full">
+              {{ form.name.label }}
+              {{ form.name(class="form-control", placeholder="e.g. Awwalu Stores") }}
+              {% for error in form.name.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+
+            <div class="business-profile-field business-profile-field--full">
+              {{ form.category.label }}
+              {{ form.category(class="form-control") }}
+              {% for error in form.category.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+
+            <div class="business-profile-field business-profile-field--full">
+              {{ form.description.label }}
+              {{ form.description(class="form-control", rows="5", placeholder="Describe your business, the products you offer and what makes your business useful to students...") }}
+              <small class="business-profile-field-hint">Write a short, clear description. This will help students understand your business.</small>
+              {% for error in form.description.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <!-- Contact information -->
+        <section class="business-profile-form-section">
+          <div class="business-profile-section-heading">
+            <span class="business-profile-section-number">02</span>
+            <div>
+              <h2>Contact information</h2>
+              <p>Give buyers a way to reach your business.</p>
+            </div>
+          </div>
+
+          <div class="business-profile-fields">
+            <div class="business-profile-field">
+              {{ form.phone_number.label }}
+              {{ form.phone_number(class="form-control", placeholder="e.g. 08012345678") }}
+              {% for error in form.phone_number.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+
+            <div class="business-profile-field">
+              {{ form.whatsapp_number.label }}
+              {{ form.whatsapp_number(class="form-control", placeholder="Optional WhatsApp number") }}
+              <small class="business-profile-field-hint">Leave blank if you don't use WhatsApp for business.</small>
+              {% for error in form.whatsapp_number.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <!-- Campus and pickup -->
+        <section class="business-profile-form-section">
+          <div class="business-profile-section-heading">
+            <span class="business-profile-section-number">03</span>
+            <div>
+              <h2>Campus & pickup location</h2>
+              <p>Help students find where your business operates.</p>
+            </div>
+          </div>
+
+          <div class="business-profile-fields">
+            <div class="business-profile-field business-profile-field--full">
+              {{ form.campus_id.label }}
+
+              {% if business and business.status == "approved" %}
+                <input
+                  type="hidden"
+                  name="campus_id"
+                  value="{{ business.campus_id or '' }}"
+                >
+                <input
+                  class="form-control"
+                  value="{{ business.campus.name if business.campus else 'Not specified' }}"
+                  disabled
+                >
+                <small class="business-profile-field-hint">
+                  Your campus cannot be changed after approval. Contact an administrator if this needs updating.
+                </small>
+              {% else %}
+                {{ form.campus_id(class="form-control") }}
+              {% endif %}
+
+              {% for error in form.campus_id.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+
+            <div class="business-profile-field business-profile-field--full">
+              {{ form.location.label }}
+              {{ form.location(class="form-control", placeholder="e.g. Student Village, Block C, Main Gate") }}
+              <small class="business-profile-field-hint">You can provide a pickup area so buyers know where to collect their orders.</small>
+              {% for error in form.location.errors %}
+                <small class="form-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <!-- Actions -->
+        <div class="business-profile-form-actions">
+          <a
+            class="business-profile-cancel"
+            href="{{ url_for('marketplace.business_profile') if business else url_for('marketplace.index') }}"
+          >
+            Cancel
+          </a>
+
+          <button type="submit" class="business-profile-submit">
+            {% if business and business.status == "rejected" %}
+              Resubmit for review
+            {% elif business %}
+              Save changes
+            {% else %}
+              Submit business for review
+            {% endif %}
+
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12h14m-7-7 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+      </form>
+    </main>
+
+    <!-- Information sidebar -->
+    <aside class="business-profile-form-sidebar">
+
+      <section class="business-profile-guide">
+        <div class="business-profile-guide-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.5a7 7 0 0 0-4.5 12.36c.8.67 1.25 1.5 1.25 2.39h6.5c0-.89.45-1.72 1.25-2.39A7 7 0 0 0 12 3.5Z" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M9.5 21h5M9 18.25h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <h3>Build a trustworthy business</h3>
+        <p>Your profile is often the first thing students learn about your business.</p>
+
+        <ul>
+          <li>
+            <span>01</span>
+            Choose a recognisable business name.
+          </li>
+          <li>
+            <span>02</span>
+            Select the category that best describes what you sell.
+          </li>
+          <li>
+            <span>03</span>
+            Provide contact details that buyers can use.
+          </li>
+          <li>
+            <span>04</span>
+            Keep your pickup information accurate.
+          </li>
+        </ul>
+      </section>
+
+      <section class="business-profile-review-card">
+        <div class="business-profile-review-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3 4 7v5c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V7l-8-4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <div>
+          <strong>What happens next?</strong>
+          <p>Your business profile will be reviewed by an administrator. Once approved, you'll be able to publish products on the marketplace.</p>
+        </div>
+      </section>
+
+    </aside>
+
+  </div>
+</div>
+{% endblock %}

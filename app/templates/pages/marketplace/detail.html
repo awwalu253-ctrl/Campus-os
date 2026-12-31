@@ -1,44 +1,275 @@
+
 {% extends "layouts/app_shell.html" %}
-{% block title %}{{ product.title }}{% endblock %}
+{% block title %}{{ product.title }} | Marketplace{% endblock %}
+
 {% block head %}
 {{ super() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
 {% endblock %}
+
 {% block content %}
-<div class="marketplace-page marketplace-detail-page">
-  <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">? Back to Marketplace</a>
-  <article class="marketplace-detail card card--pad-lg">
-    <div class="marketplace-detail__image" aria-hidden="true">
-      <svg viewBox="0 0 48 48" fill="none">
-        <path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2" />
-        <path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
+<div class="marketplace-page marketplace-product-page">
+
+  <nav class="product-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('marketplace.index') }}">Marketplace</a>
+    <span>/</span>
+    <span>{{ product.category.replace("_", " ")|title }}</span>
+    <span>/</span>
+    <strong>{{ product.title }}</strong>
+    <div style="margin-left: 1200px;">
+      {% include "pages/marketplace/_cart_link.html" %}
     </div>
-    <div class="marketplace-detail__content">
-      <span class="marketplace-category">{{ product.category.replace("_", " ")|title }}</span>
-      <h1>{{ product.title }}</h1>
-      <strong class="marketplace-detail__price">?{{ "{:,.2f}".format(product.price) }}</strong>
-      <p class="marketplace-detail__description">{{ product.description }}</p>
-      <div class="marketplace-detail__meta">
-        <span>Available quantity: <strong>{{ product.stock_quantity }}</strong></span>
-        <span>Seller: <strong>{{ product.seller.display_name }}</strong></span>
-      </div>
-      {% if product.seller_id == current_user.id %}
-      <a class="btn btn--primary" href="{{ url_for('marketplace.edit', product_id=product.id) }}">Edit listing</a>
-      {% elif whatsapp_phone %}
-      <a class="btn btn--primary" href="https://wa.me/{{ whatsapp_phone }}" target="_blank" rel="noopener noreferrer">
-        Contact seller on WhatsApp
-      </a>
-      {% elif not product.seller.marketplace_phone_public or not product.seller.phone %}
-      <p class="marketplace-contact-note">
-        The seller hasn't enabled public contact details.
-      </p>
+  </nav>
+
+  <article class="product-detail">
+
+    <section class="product-gallery">
+      {% if product.image_keys %}
+        <div class="product-gallery__main">
+          <img
+            id="productMainImage"
+            src="{{ image_url(product.image_keys[0]) }}"
+            alt="{{ product.title }}"
+          >
+        </div>
+
+        {% if product.image_keys|length > 1 %}
+        <div class="product-gallery__thumbnails">
+          {% for key in product.image_keys %}
+          <button
+            type="button"
+            class="product-gallery__thumbnail {% if loop.first %}is-active{% endif %}"
+            data-product-thumbnail
+            data-image="{{ image_url(key) }}"
+            aria-label="View product image {{ loop.index }}"
+            aria-pressed="{{ 'true' if loop.first else 'false' }}"
+          >
+            <img src="{{ image_url(key) }}" alt="">
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
       {% else %}
-      <p class="marketplace-contact-note">
-        The seller's phone number isn't in a supported WhatsApp format.
-      </p>
+        <div class="product-gallery__empty">
+          <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M8 16h32l-3 25H11L8 16Z"
+              stroke="currentColor" stroke-width="2"/>
+            <path d="M17 18v-5a7 7 0 0 1 14 0v5"
+              stroke="currentColor" stroke-width="2"
+              stroke-linecap="round"/>
+          </svg>
+          <span>No product images available</span>
+        </div>
       {% endif %}
-    </div>
+    </section>
+
+    <section class="product-information">
+
+      <div class="product-information__labels">
+        <span class="product-category">
+          {{ product.category.replace("_", " ")|title }}
+        </span>
+
+        {% if product.condition %}
+        <span class="product-condition">
+          {{ product.condition.replace("_", " ")|title }}
+        </span>
+        {% endif %}
+      </div>
+
+      <h1>{{ product.title }}</h1>
+
+      <div class="product-price">
+        ₦{{ "{:,.2f}".format(product.price) }}
+      </div>
+
+      <div class="product-availability">
+        {% if product.status == "active" and product.stock_quantity > 0 %}
+          <span class="availability-dot"></span>
+          <strong>In stock</strong>
+          <span>{{ product.stock_quantity }} available</span>
+
+        {% elif product.status == "sold_out" or product.stock_quantity <= 0 %}
+          <span class="availability-dot availability-dot--out"></span>
+          <strong>Sold out</strong>
+
+        {% elif product.status == "paused" %}
+          <span class="availability-dot availability-dot--paused"></span>
+          <strong>Temporarily unavailable</strong>
+
+        {% elif product.status == "archived" %}
+          <strong>Archived listing</strong>
+
+        {% else %}
+          <strong>Unpublished listing</strong>
+        {% endif %}
+      </div>
+
+      <div class="product-information__divider"></div>
+
+      <section class="product-description">
+        <h2>About this item</h2>
+        <p>{{ product.description }}</p>
+      </section>
+
+      <div class="product-information__divider"></div>
+
+      <section class="product-seller">
+        <span class="product-section-label">SELLER</span>
+
+        {% if product.business and product.business.status == "approved" %}
+        <a
+          href="{{ url_for('marketplace.business_storefront', business_id=product.business.id) }}"
+          class="product-seller__identity"
+        >
+          {% if product.business.logo_key %}
+          <img
+            src="{{ image_url(product.business.logo_key) }}"
+            alt="{{ product.business.name }} logo"
+          >
+          {% else %}
+          <span class="product-seller__avatar">
+            {{ product.business.name[:1]|upper }}
+          </span>
+          {% endif %}
+
+          <span class="product-seller__details">
+            <strong>{{ product.business.name }}</strong>
+            <small>View business storefront</small>
+          </span>
+
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6"/>
+          </svg>
+        </a>
+        {% else %}
+        <div class="product-seller__identity">
+          <span class="product-seller__avatar">C</span>
+          <span class="product-seller__details">
+            <strong>Campus seller</strong>
+            <small>Student marketplace seller</small>
+          </span>
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="product-location">
+        {% if product.campus %}
+        <div class="product-location__item">
+          <span>Campus</span>
+          <strong>{{ product.campus.name }}</strong>
+        </div>
+        {% endif %}
+
+        {% if product.pickup_area %}
+        <div class="product-location__item">
+          <span>Pickup area</span>
+          <strong>{{ product.pickup_area }}</strong>
+        </div>
+        {% endif %}
+      </section>
+
+      <div class="product-actions">
+
+        {% if product.seller_id == current_user.id %}
+
+          <div class="product-owner-notice">
+            You are viewing your own listing.
+          </div>
+
+          <div class="product-actions__buttons">
+            {% if product.status != "archived" %}
+            <a
+              class="product-button product-button--primary"
+              href="{{ url_for('marketplace.edit', product_id=product.id) }}"
+            >
+              Edit listing
+            </a>
+            {% endif %}
+
+            <form
+              method="post"
+              action="{{ url_for('marketplace.delete', product_id=product.id) }}"
+              onsubmit="return confirm('Permanently delete this listing and its photos? This cannot be undone.');"
+            >
+              {{ delete_form.hidden_tag() }}
+              <button class="product-button product-button--secondary" type="submit">
+                Delete listing
+              </button>
+            </form>
+          </div>
+
+        {% elif product.status == "active" and product.stock_quantity > 0 %}
+
+          <div class="product-actions__buttons">
+
+            <form
+              method="post"
+              action="{{ url_for('marketplace.' ~ ('unsave' if is_saved else 'save'), product_id=product.id) }}"
+            >
+              {{ action_form.hidden_tag() }}
+              <button
+                class="product-button product-button--secondary"
+                type="submit"
+              >
+                {{ "Remove saved item" if is_saved else "Save item" }}
+              </button>
+            </form>
+
+            {% if whatsapp_phone %}
+            <a
+              class="product-button product-button--primary"
+              href="https://wa.me/{{ whatsapp_phone }}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Contact seller on WhatsApp
+            </a>
+            {% elif not product.seller.marketplace_phone_public or not product.seller.phone %}
+            <p class="product-contact-note">
+              The seller hasn't enabled public contact details.
+            </p>
+            {% else %}
+            <p class="product-contact-note">
+              The seller's phone number isn't in a supported WhatsApp format.
+            </p>
+            {% endif %}
+
+          </div>
+
+        {% else %}
+          <p class="product-contact-note">
+            This item is currently unavailable.
+          </p>
+        {% endif %}
+
+      </div>
+    </section>
   </article>
+
 </div>
+
+<script>
+document.addEventListener("click", function(event) {
+  const thumbnail = event.target.closest("[data-product-thumbnail]");
+
+  if (!thumbnail) return;
+
+  const mainImage = document.getElementById("productMainImage");
+  if (!mainImage) return;
+
+  mainImage.src = thumbnail.dataset.image;
+
+  document.querySelectorAll("[data-product-thumbnail]").forEach((item) => {
+    item.classList.remove("is-active");
+    item.setAttribute("aria-pressed", "false");
+  });
+
+  thumbnail.classList.add("is-active");
+  thumbnail.setAttribute("aria-pressed", "true");
+});
+</script>
 {% endblock %}

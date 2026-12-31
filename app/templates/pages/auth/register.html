@@ -1,66 +1,128 @@
-﻿{% extends "layouts/auth.html" %}
-{% block title %}Create account{% endblock %}
-{% block content %}
-<h1>Create your account</h1>
-<p class="muted">Join Campus OS and make your campus experience easier.</p>
+﻿
+{% extends "layouts/auth.html" %}
 
-<form method="post" novalidate class="form">
+{% block title %}Create your account{% endblock %}
+
+{% block content %}
+<div class="auth-eyebrow">
+  <span class="auth-eyebrow__dot"></span>
+  YOUR CAMPUS STARTS HERE
+</div>
+
+<h1>Create your account</h1>
+<p class="muted auth-intro">
+  One account. Everything happening on your campus.
+</p>
+
+<form method="post" novalidate class="form auth-register-form">
   {{ form.hidden_tag() }}
 
   <label class="form__field">
-    <span>{{ form.display_name.label.text }}</span>
-    {{ form.display_name(autocomplete="name", placeholder="Your full name") }}
-    {% for e in form.display_name.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+    <span>Full name</span>
+    {{ form.display_name(
+      autocomplete="name",
+      placeholder="Enter your full name"
+    ) }}
+    {% for e in form.display_name.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
   </label>
 
   <label class="form__field">
-    <span>{{ form.email.label.text }}</span>
-    {{ form.email(autocomplete="email", inputmode="email", autocapitalize="none", spellcheck="false", placeholder="you@example.com") }}
-    {% for e in form.email.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+    <span>Email address</span>
+    {{ form.email(
+      autocomplete="email",
+      inputmode="email",
+      autocapitalize="none",
+      spellcheck="false",
+      placeholder="you@example.com"
+    ) }}
+    {% for e in form.email.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
   </label>
 
   <label class="form__field">
-    <span>{{ form.phone.label.text }}</span>
-    {{ form.phone(autocomplete="tel", inputmode="tel", placeholder="+234 800 000 0000") }}
-    <small class="form__hint">Optional.</small>
-    {% for e in form.phone.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+    <span>Phone number <span class="auth-optional">Optional</span></span>
+    {{ form.phone(
+      autocomplete="tel",
+      inputmode="tel",
+      placeholder="+234 800 000 0000"
+    ) }}
+    {% for e in form.phone.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
   </label>
 
   <div class="form__field">
     <label for="register-password">Password</label>
     <div class="auth-password">
-      {{ form.password(id="register-password", autocomplete="new-password", placeholder="Create a password") }}
-      <button class="auth-password__toggle" type="button" data-password-toggle data-target="register-password" aria-controls="register-password" aria-pressed="false">Show</button>
+      {{ form.password(
+        id="register-password",
+        autocomplete="new-password",
+        placeholder="Create a strong password"
+      ) }}
+      <button
+        class="auth-password__toggle"
+        type="button"
+        data-password-toggle
+        data-target="register-password"
+        aria-controls="register-password"
+        aria-pressed="false"
+      >Show</button>
     </div>
-    <small class="form__hint">Use at least 10 characters. A longer, unique passphrase is better.</small>
-    <div class="auth-strength" data-password-strength data-target="register-password" aria-live="polite">
-      <div class="auth-strength__track"><span data-strength-bar></span></div>
-      <small data-strength-label>Enter a password to check its strength.</small>
-    </div>
-    {% for e in form.password.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+    <small class="auth-field-hint">At least 10 characters.</small>
+    {% for e in form.password.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
   </div>
 
   <div class="form__field">
     <label for="register-confirm">Confirm password</label>
     <div class="auth-password">
-      {{ form.confirm(id="register-confirm", autocomplete="new-password", placeholder="Enter your password again") }}
-      <button class="auth-password__toggle" type="button" data-password-toggle data-target="register-confirm" aria-controls="register-confirm" aria-pressed="false">Show</button>
+      {{ form.confirm(
+        id="register-confirm",
+        autocomplete="new-password",
+        placeholder="Enter your password again"
+      ) }}
+      <button
+        class="auth-password__toggle"
+        type="button"
+        data-password-toggle
+        data-target="register-confirm"
+        aria-controls="register-confirm"
+        aria-pressed="false"
+      >Show</button>
     </div>
-    {% for e in form.confirm.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+    {% for e in form.confirm.errors %}
+      <small class="form__error">{{ e }}</small>
+    {% endfor %}
   </div>
 
-  <label class="form__check">
+  <label class="form__check auth-terms">
     {{ form.accept_terms() }}
-    <span>I accept the Terms and Privacy Policy</span>
+    <span>
+      I agree to the
+      <a href="#">Terms</a>
+      and
+      <a href="#">Privacy Policy</a>.
+    </span>
   </label>
-  {% for e in form.accept_terms.errors %}<small class="form__error">{{ e }}</small>{% endfor %}
+  {% for e in form.accept_terms.errors %}
+    <small class="form__error">{{ e }}</small>
+  {% endfor %}
 
-  {{ form.submit(class="btn btn--primary btn--block btn--lg") }}
+  {{ form.submit(class="btn btn--primary btn--block btn--lg auth-submit") }}
 </form>
 
-<p class="muted" style="margin-top: var(--sp-5); text-align: center; font-size: var(--fs-sm);">
-  Already have an account?
-  <a href="{{ url_for('auth.login') }}" style="font-weight: 600;">Sign in</a>
+<div class="auth-register-footer">
+  <span>Already part of Campus OS?</span>
+  <a href="{{ url_for('auth.login') }}">Sign in <span aria-hidden="true">→</span></a>
+</div>
+
+<p class="auth-secure-note">
+  <span aria-hidden="true">◆</span>
+  Your account and information are kept secure.
 </p>
 {% endblock %}
 

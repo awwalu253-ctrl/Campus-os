@@ -1,0 +1,174 @@
+{% extends "layouts/app_shell.html" %}
+{% block title %}{{ business.name }} | Marketplace{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/marketplace.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="marketplace-page marketplace-storefront">
+
+  <a class="marketplace-back" href="{{ url_for('marketplace.index') }}">
+    <span aria-hidden="true">←</span> Back to Marketplace
+  </a>
+
+  <!-- Business identity -->
+  <header class="storefront-header">
+
+    <div class="storefront-header__identity">
+      <div class="storefront-header__logo">
+        {% if business.logo_key %}
+        <img src="{{ image_url(business.logo_key) }}" alt="{{ business.name }} logo">
+        {% else %}
+        <span>{{ business.name[:1]|upper }}</span>
+        {% endif %}
+      </div>
+
+      <div class="storefront-header__info">
+        <div class="storefront-header__topline">
+          <span class="storefront-eyebrow">CAMPUS BUSINESS</span>
+          <span class="storefront-verified">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m5 10 3.2 3.2L15 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+            Approved seller
+          </span>
+        </div>
+
+        <h1>{{ business.name }}</h1>
+
+        <div class="storefront-header__meta">
+          <span class="storefront-category">
+            {{ business.category.replace("_", " ")|title }}
+          </span>
+
+          {% if business.campus %}
+          <span class="storefront-meta-item">
+            {{ business.campus.name }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if business.description %}
+    <p class="storefront-header__description">
+      {{ business.description }}
+    </p>
+    {% endif %}
+
+  </header>
+
+  <!-- Products heading -->
+  <section class="storefront-products">
+
+    <div class="storefront-section-heading">
+      <div>
+        <span class="storefront-eyebrow">THE COLLECTION</span>
+        <h2>Shop the collection<span>.</span></h2>
+        <p>Discover products from {{ business.name }}.</p>
+      </div>
+
+      <span style="position: absolute; margin-left: 900px; gap: 2px;">
+        {% include "pages/marketplace/_cart_link.html" %}
+      </span>
+
+      <span class="storefront-product-count">
+        {{ products|length }}
+        {{ "product" if products|length == 1 else "products" }}
+      </span>
+    </div>
+
+    {% if products %}
+    <div class="storefront-grid">
+
+      {% for product in products %}
+      <article class="storefront-product-card">
+
+        <a class="storefront-product-card__image-link" href="{{ url_for('marketplace.detail', product_id=product.id) }}"
+          aria-label="View {{ product.title }}">
+          <div class="storefront-product-card__image">
+            {% if product.image_keys %}
+            <img src="{{ image_url(product.image_keys[0]) }}" alt="{{ product.title }}" loading="lazy">
+            {% else %}
+            <div class="storefront-product-card__placeholder">
+              <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2" />
+                <path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </div>
+            {% endif %}
+
+            <span class="storefront-stock-badge">
+              <span></span>
+              In stock
+            </span>
+          </div>
+        </a>
+
+        <div class="storefront-product-card__body">
+
+          <span class="storefront-product-category">
+            {{ product.category.replace("_", " ")|title }}
+          </span>
+
+          <a class="storefront-product-card__title" href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+            {{ product.title }}
+          </a>
+
+          <p class="storefront-product-card__description">
+            {{ product.description|truncate(100) }}
+          </p>
+
+          <div class="storefront-product-card__price-row">
+            <strong>
+              ₦{{ "{:,.2f}".format(product.price) }}
+            </strong>
+
+            <span>
+              {{ product.stock_quantity }} available
+            </span>
+          </div>
+
+          <div class="storefront-product-card__footer">
+            <div class="storefront-seller">
+              <div class="storefront-seller__logo">
+                {% if business.logo_key %}
+                <img src="{{ image_url(business.logo_key) }}" alt="" loading="lazy">
+                {% else %}
+                {{ business.name[:1]|upper }}
+                {% endif %}
+              </div>
+
+              <div>
+                <small>Sold by</small>
+                <span>{{ business.name }}</span>
+              </div>
+            </div>
+
+            <a class="storefront-view-link" href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+              View product
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+
+        </div>
+      </article>
+      {% endfor %}
+
+    </div>
+
+
+    {% else %}
+    <section class="marketplace-empty">
+      <h2>No active listings yet</h2>
+      <p>This business hasn't published any products yet. Check back later.</p>
+    </section>
+    {% endif %}
+
+
+  </section>
+</div>
+{% endblock %}

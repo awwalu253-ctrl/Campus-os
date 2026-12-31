@@ -72,12 +72,23 @@ def set_campus():
     kick = _kick_admins_to_dashboard()
     if kick:
         return kick
+
     profile = current_user.profile
-    campus = Campus.query.get_or_404(request.form["campus_id"])
+    if not profile:
+        return redirect(url_for("universities.onboarding"))
+
+    campus = db.session.get(Campus, request.form.get("campus_id"))
+    if not campus or campus.university_id != profile.university_id:
+        abort(400, description="Invalid campus selection.")
+
     profile.campus_id = campus.id
+    profile.faculty_id = None
+    profile.department_id = None
+    profile.programme_id = None
+    profile.level_id = None
+
     db.session.commit()
     return redirect(url_for("universities.choose_faculty"))
-
 
 # ── Step 3: Faculty ───────────────────────────────────────
 @bp.get("/faculty")
@@ -99,8 +110,20 @@ def set_faculty():
     kick = _kick_admins_to_dashboard()
     if kick:
         return kick
+
     profile = current_user.profile
-    profile.faculty_id = Faculty.query.get_or_404(request.form["faculty_id"]).id
+    if not profile or not profile.campus_id:
+        return redirect(url_for("universities.choose_campus"))
+
+    faculty = db.session.get(Faculty, request.form.get("faculty_id"))
+    if not faculty or faculty.campus_id != profile.campus_id:
+        abort(400, description="Invalid faculty selection.")
+
+    profile.faculty_id = faculty.id
+    profile.department_id = None
+    profile.programme_id = None
+    profile.level_id = None
+
     db.session.commit()
     return redirect(url_for("universities.choose_department"))
 
@@ -125,8 +148,21 @@ def set_department():
     kick = _kick_admins_to_dashboard()
     if kick:
         return kick
+
     profile = current_user.profile
-    profile.department_id = Department.query.get_or_404(request.form["department_id"]).id
+    if not profile or not profile.faculty_id:
+        return redirect(url_for("universities.choose_faculty"))
+
+    department = db.session.get(
+        Department, request.form.get("department_id")
+    )
+    if not department or department.faculty_id != profile.faculty_id:
+        abort(400, description="Invalid department selection.")
+
+    profile.department_id = department.id
+    profile.programme_id = None
+    profile.level_id = None
+
     db.session.commit()
     return redirect(url_for("universities.choose_programme"))
 
@@ -138,11 +174,20 @@ def choose_programme():
     kick = _kick_admins_to_dashboard()
     if kick:
         return kick
+
     profile = current_user.profile
-    progs = (Programme.query
-             .filter_by(department_id=profile.department_id)
-             .order_by(Programme.name).all())
-    return render_template("pages/onboarding/step5_programme.html", programmes=progs)
+
+    progs = (
+        Programme.query
+        .filter_by(department_id=profile.department_id)
+        .order_by(Programme.name)
+        .all()
+    ) if profile.department_id else []
+
+    return render_template(
+        "pages/onboarding/step5_programme.html",
+        programmes=progs,
+    )
 
 
 @bp.post("/programme")
@@ -151,11 +196,28 @@ def set_programme():
     kick = _kick_admins_to_dashboard()
     if kick:
         return kick
+
     profile = current_user.profile
-    profile.programme_id = Programme.query.get_or_404(request.form["programme_id"]).id
+    if not profile or not profile.department_id:
+        return redirect(url_for("universities.choose_department"))
+
+    programme_id = (request.form.get("programme_id") or "").strip()
+
+    if not programme_id:
+        profile.programme_id = None
+        profile.level_id = None
+        db.session.commit()
+        return redirect(url_for("universities.choose_level"))
+
+    programme = db.session.get(Programme, programme_id)
+    if not programme or programme.department_id != profile.department_id:
+        abort(400, description="Invalid programme selection.")
+
+    profile.programme_id = programme.id
+    profile.level_id = None
+
     db.session.commit()
     return redirect(url_for("universities.choose_level"))
-
 
 # ── Step 6: Level ─────────────────────────────────────────
 @bp.get("/level")
@@ -164,11 +226,20 @@ def choose_level():
     kick = _kick_admins_to_dashboard()
     if kick:
         return kick
+
     profile = current_user.profile
-    levels = (Level.query
-              .filter_by(programme_id=profile.programme_id)
-              .order_by(Level.rank).all())
-    return render_template("pages/onboarding/step6_level.html", levels=levels)
+
+    levels = (
+        Level.query
+        .filter_by(programme_id=profile.programme_id)
+        .order_by(Level.rank)
+        .all()
+    ) if profile.programme_id else []
+
+    return render_template(
+        "pages/onboarding/step6_level.html",
+        levels=levels,
+    )
 
 
 @bp.post("/level")
@@ -179,25 +250,24 @@ def set_level():
         return kick
 
     profile = current_user.profile
+    if not profile:
+        return redirect(url_for("universities.onboarding"))
+
     level_id = (request.form.get("level_id") or "").strip()
 
     if level_id:
-        # Normal selection — validate and assign. A non-empty but
-        # invalid id (bogus UUID or a UUID not matching a Level row)
-        # still returns 404, preserving the original strict behaviour
-        # for the populated-levels path.
-        #
-        # Uses db.session.get + explicit abort instead of
-        # Level.query.get_or_404: the latter internally calls the
-        # legacy Query.get() method and fires a SQLAlchemy 2.0
-        # LegacyAPIWarning.
+        if not profile.programme_id:
+            abort(400, description="Select a programme before selecting a level.")
+
         level = db.session.get(Level, level_id)
-        if level is None:
-            abort(404)
+
+        if not level:
+            abort(404, description="Level not found.")
+
+        if level.programme_id != profile.programme_id:
+            abort(400, description="Invalid level selection.")
+
         profile.level_id = level.id
-    # else: explicit skip (empty or missing level_id). Preserve
-    # profile.level_id as-is — either None from a prior skip, or a
-    # previously-set value. The skip path never clears existing data.
 
     db.session.commit()
     return redirect(url_for("web.home"))

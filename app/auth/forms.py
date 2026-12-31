@@ -29,7 +29,14 @@ class RegisterForm(FlaskForm):
     )
     password = PasswordField(
         "Password",
-        validators=[DataRequired(), Length(min=10, max=128)],
+        validators=[
+    DataRequired(),
+    Length(
+        min=10,
+        max=128,
+        message="Password must be at least 10 characters.",
+    ),
+],
     )
     confirm = PasswordField(
         "Confirm password",
@@ -93,7 +100,14 @@ class ResendVerificationForm(FlaskForm):
 class ResetForm(FlaskForm):
     password = PasswordField(
         "New password",
-        validators=[DataRequired(), Length(min=10, max=128)],
+        validators=[
+    DataRequired(),
+    Length(
+        min=10,
+        max=128,
+        message="Password must be at least 10 characters.",
+    ),
+],
     )
     confirm = PasswordField(
         "Confirm password",

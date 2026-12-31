@@ -1,4 +1,5 @@
-﻿name: Campus OS - Production Database Migration
+﻿(.venv) PS C:\Users\awwal\Desktop\campus-os> Get-Content .github/workflows/production-db-migration.yml
+name: Campus OS - Production Database Migration
 
 on:
   workflow_dispatch:
@@ -50,3 +51,14 @@ jobs:
           FLASK_APP: run.py
           FLASK_ENV: production
         run: flask db current
+(.venv) PS C:\Users\awwal\Desktop\campus-os> git branch --show-current
+>> git branch -a
+>> git remote -v
+main
+  backup-before-purge
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
+origin  https://github.com/awwalu253-ctrl/Campus-os.git (fetch)
+origin  https://github.com/awwalu253-ctrl/Campus-os.git (push)
+(.venv) PS C:\Users\awwal\Desktop\campus-os> 

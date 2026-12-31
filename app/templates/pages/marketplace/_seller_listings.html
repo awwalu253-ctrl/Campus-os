@@ -1,0 +1,149 @@
+
+<section class="marketplace-business-panel marketplace-seller-listings">
+  <div class="marketplace-business-panel__heading">
+    <div>
+      <h2>Your listings</h2>
+      <p>Manage the products published under your business.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('marketplace.new') }}">
+      Sell an item
+    </a>
+  </div>
+
+  {% if products %}
+    <div class="marketplace-listings">
+      {% for product in products %}
+        <article class="marketplace-listing">
+          <div class="marketplace-listing__product">
+            {% if product.image_keys %}
+              <img
+                class="marketplace-listing__image"
+                src="{{ image_url(product.image_keys[0]) }}"
+                alt="{{ product.title }}"
+                loading="lazy"
+              >
+            {% else %}
+              <div class="marketplace-listing__image marketplace-listing__image--empty" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M8 16h32l-3 25H11L8 16Z" stroke="currentColor" stroke-width="2" />
+                  <path d="M17 18v-5a7 7 0 0 1 14 0v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </div>
+            {% endif %}
+
+            <div>
+              <h2>{{ product.title }}</h2>
+              <span class="marketplace-category">
+                {{ product.category.replace("_", " ")|title }}
+              </span>
+              <p class="marketplace-price">
+                ₦{{ "{:,.2f}".format(product.price) }}
+              </p>
+
+              <div class="marketplace-listing__availability">
+                <span class="marketplace-status marketplace-status--{{ product.status }}">
+                  {{ product.status|replace("_", " ")|title }}
+                </span>
+
+                {% if product.status == "active" %}
+                  <small>{{ product.stock_quantity }} available for purchase</small>
+                {% elif product.status == "paused" %}
+                  <small>Not visible to buyers</small>
+                {% elif product.status == "sold_out" %}
+                  <small>Currently unavailable</small>
+                {% elif product.status == "archived" %}
+                  <small>Removed from the marketplace</small>
+                {% elif product.status == "draft" %}
+                  <small>Not published</small>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="marketplace-listing__actions">
+            <a class="btn btn--ghost" href="{{ url_for('marketplace.detail', product_id=product.id) }}">
+              View
+            </a>
+
+            {% if product.status == "archived" %}
+              <form method="post" action="{{ url_for('marketplace.unarchive', product_id=product.id) }}">
+                {{ unarchive_form.hidden_tag() }}
+                <button class="btn btn--primary" type="submit">Restore listing</button>
+              </form>
+            {% endif %}
+
+            {% if product.status != "archived" %}
+              <a class="btn btn--primary" href="{{ url_for('marketplace.edit', product_id=product.id) }}">
+                Edit
+              </a>
+            {% endif %}
+
+            {% if product.status == "active" %}
+              <form method="post" action="{{ url_for('marketplace.pause', product_id=product.id) }}">
+                {{ action_form.hidden_tag() }}
+                <button class="btn btn--ghost" type="submit">Pause</button>
+              </form>
+
+              <form method="post" action="{{ url_for('marketplace.mark_sold', product_id=product.id) }}"
+                    onsubmit="return confirm('Mark this listing as sold? Its available quantity will become zero.');">
+                {{ action_form.hidden_tag() }}
+                <button class="btn btn--ghost" type="submit">Mark as sold</button>
+              </form>
+
+            {% elif product.status == "paused" %}
+              <form method="post" action="{{ url_for('marketplace.resume', product_id=product.id) }}">
+                {{ action_form.hidden_tag() }}
+                <button class="btn btn--primary" type="submit">Resume</button>
+              </form>
+
+              <form method="post" action="{{ url_for('marketplace.mark_sold', product_id=product.id) }}"
+                    onsubmit="return confirm('Mark this listing as sold? Its available quantity will become zero.');">
+                {{ action_form.hidden_tag() }}
+                <button class="btn btn--ghost" type="submit">Mark as sold</button>
+              </form>
+
+            {% elif product.status == "sold_out" %}
+              <form method="post" action="{{ url_for('marketplace.restock', product_id=product.id) }}">
+                {{ restock_form.hidden_tag() }}
+                <label for="restock-{{ product.id }}">New quantity</label>
+                <input
+                  id="restock-{{ product.id }}"
+                  type="number"
+                  name="quantity"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  required
+                  placeholder="Quantity"
+                >
+                <button class="btn btn--primary" type="submit">Restock</button>
+              </form>
+            {% endif %}
+
+            {% if product.status != "archived" %}
+              <form method="post" action="{{ url_for('marketplace.archive', product_id=product.id) }}"
+                    onsubmit="return confirm('Archive this listing? It will no longer appear in the public marketplace.');">
+                {{ action_form.hidden_tag() }}
+                <button class="btn btn--ghost" type="submit">Archive</button>
+              </form>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('marketplace.delete', product_id=product.id) }}"
+                  onsubmit="return confirm('Permanently delete this listing and its photos? This cannot be undone.');">
+              {{ delete_form.hidden_tag() }}
+              <button class="btn btn--ghost" type="submit">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="marketplace-empty">
+      <h2>You have no listings yet</h2>
+      <p>When you publish a product, it will appear here.</p>
+      <a class="btn btn--primary" href="{{ url_for('marketplace.new') }}">
+        Sell your first item
+      </a>
+    </section>
+  {% endif %}
+</section>
