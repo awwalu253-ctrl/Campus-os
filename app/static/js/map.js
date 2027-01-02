@@ -1,416 +1,399 @@
-/* Campus OS — Mapbox GL map layer.
-   Vanilla JS, no framework.
-   Phase 3: Supercluster-based clustering for campus locations.
-   Pulse markers remain un-clustered and rendered exactly as before. */
+
 (function () {
+    "use strict";
+
     const cfg = window.CAMPUS_OS;
-    const container = document.getElementById('map');
-    if (!cfg || !container || !window.mapboxgl) return;
-    if (!cfg.mapboxToken) {
-        container.innerHTML = '<div style="padding:24px;color:#667085;">Mapbox token not configured. Set MAPBOX_TOKEN in .env and restart Flask.</div>';
-        return;
-    }
+    if (!cfg) return;
 
-    mapboxgl.accessToken = cfg.mapboxToken;
+    const searchInput = document.getElementById("map-search");
+    const categorySelect = document.getElementById("map-category");
+    const locationResults = document.getElementById("location-results");
+    const locationCount = document.getElementById("location-count");
+    const statusEl = document.getElementById("map-status");
+    const pulseResults = document.getElementById("pulse-results");
+    const pulseToggle = document.getElementById("toggle-pulse");
 
-    const FALLBACK_CENTER = [4.6736, 8.4826];
-    const DEFAULT_ZOOM = 15;
+    if (
+        !searchInput ||
+        !categorySelect ||
+        !locationResults ||
+        !pulseResults
+    ) return;
 
-    function resolveInitialCenter() {
-        const lat = cfg.campusLat;
-        const lng = cfg.campusLng;
-        if (
-            typeof lat === 'number' && typeof lng === 'number' &&
-            Number.isFinite(lat) && Number.isFinite(lng) &&
-            lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
-        ) {
-            return [lng, lat];
+    let locationRequest = null;
+    let searchTimer = null;
+    let pulseTimer = null;
+
+    function createElement(tag, className, text) {
+        const element = document.createElement(tag);
+
+        if (className) element.className = className;
+        if (text !== undefined && text !== null) {
+            element.textContent = String(text);
         }
-        return FALLBACK_CENTER;
+
+        return element;
     }
 
-    const map = new mapboxgl.Map({
-        container: 'map',
-        style: 'mapbox://styles/mapbox/streets-v12',
-        center: resolveInitialCenter(),
-        zoom: DEFAULT_ZOOM,
-        attributionControl: true,
-    });
-    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.addControl(new mapboxgl.GeolocateControl({
-        positionOptions: { enableHighAccuracy: true },
-        trackUserLocation: false,
-    }), 'top-right');
-
-    const popup = new mapboxgl.Popup({ closeButton: true, offset: 12 });
-
-    // ── Search / filter state ──────────────────────────
-    function currentSearch() {
-        return (document.getElementById('map-search')?.value || '').trim();
-    }
-    function currentCategory() {
-        return (document.getElementById('map-category')?.value || '').trim();
-    }
-    function filtersActive() {
-        return currentSearch().length > 0 || currentCategory().length > 0;
+    function validCoordinates(lat, lng) {
+        return (
+            typeof lat === "number" &&
+            typeof lng === "number" &&
+            Number.isFinite(lat) &&
+            Number.isFinite(lng) &&
+            lat >= -90 &&
+            lat <= 90 &&
+            lng >= -180 &&
+            lng <= 180
+        );
     }
 
-    // ── Data loading (unchanged endpoints) ─────────────
+    function googleMapsUrl(location) {
+        const url = new URL("https://www.google.com/maps/dir/");
+
+        url.searchParams.set("api", "1");
+        url.searchParams.set("travelmode", "walking");
+
+        if (validCoordinates(location.lat, location.lng)) {
+            url.searchParams.set(
+                "destination",
+                `${location.lat},${location.lng}`
+            );
+        } else {
+            const query = [
+                location.name,
+                cfg.campusName,
+                cfg.universityName
+            ].filter(Boolean).join(", ");
+
+            url.searchParams.set("destination", query);
+        }
+
+        return url.toString();
+    }
+
+    function makeExternalLink(label, href, primary = false) {
+        const link = createElement(
+            "a",
+            primary
+                ? "directory-action directory-action--primary"
+                : "directory-action",
+            label
+        );
+
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        return link;
+    }
+
+    function renderLocations(locations) {
+        locationResults.replaceChildren();
+
+        locationCount.textContent =
+            `${locations.length} ${locations.length === 1 ? "place" : "places"}`;
+
+        if (!locations.length) {
+            locationResults.appendChild(
+                createElement(
+                    "div",
+                    "directory-empty",
+                    "No locations found. Try another search or suggest a campus location."
+                )
+            );
+            return;
+        }
+
+        locations.forEach((location) => {
+            const card = createElement("article", "campus-location-card");
+
+            card.appendChild(
+                createElement(
+                    "span",
+                    "campus-location-card__category",
+                    String(location.category || "Other").replace(/_/g, " ")
+                )
+            );
+
+            card.appendChild(createElement("h3", "", location.name));
+
+            if (location.description) {
+                card.appendChild(
+                    createElement(
+                        "p",
+                        "campus-location-card__description",
+                        location.description
+                    )
+                );
+            }
+
+            const meta = createElement("div", "campus-location-card__meta");
+
+            if (location.opening_hours) {
+                meta.appendChild(
+                    createElement("span", "", `Hours: ${location.opening_hours}`)
+                );
+            }
+
+            if (location.phone) {
+                meta.appendChild(
+                    createElement("span", "", `Phone: ${location.phone}`)
+                );
+            }
+
+            if (meta.childElementCount) card.appendChild(meta);
+
+            const actions = createElement("div", "campus-location-card__actions");
+
+            actions.appendChild(
+                makeExternalLink(
+                    "Get walking directions",
+                    googleMapsUrl(location),
+                    true
+                )
+            );
+
+            if (location.id) {
+                const detailLink = createElement(
+                    "a",
+                    "directory-action",
+                    "View details"
+                );
+
+                detailLink.href =
+                    `/map/location/${encodeURIComponent(location.id)}`;
+
+                actions.appendChild(detailLink);
+            }
+
+            card.appendChild(actions);
+            locationResults.appendChild(card);
+        });
+    }
+
     async function loadLocations() {
-        const cat = currentCategory();
-        const q = currentSearch();
+        if (locationRequest) locationRequest.abort();
+
+        locationRequest = new AbortController();
+
         const url = new URL(cfg.apiLocations, window.location.origin);
-        if (cat) url.searchParams.set('category', cat);
-        if (q) url.searchParams.set('q', q);
-        const res = await fetch(url, { credentials: 'same-origin' });
-        const data = await res.json();
-        return data.locations || [];
+        const search = searchInput.value.trim();
+        const category = categorySelect.value.trim();
+
+        if (search) url.searchParams.set("q", search);
+        if (category) url.searchParams.set("category", category);
+
+        statusEl.textContent = "Loading campus locations...";
+
+        try {
+            const response = await fetch(url, {
+                credentials: "same-origin",
+                signal: locationRequest.signal,
+                headers: { Accept: "application/json" }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Locations request failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const locations = Array.isArray(data.locations)
+                ? data.locations
+                : [];
+
+            renderLocations(locations);
+
+            statusEl.textContent = search || category
+                ? `${locations.length} matching ${locations.length === 1 ? "place" : "places"}.`
+                : `${locations.length} ${locations.length === 1 ? "place" : "places"} available on this campus.`;
+
+        } catch (error) {
+            if (error.name === "AbortError") return;
+
+            console.error("Campus locations could not be loaded:", error);
+
+            statusEl.textContent =
+                "Couldn't load campus locations. Please try again.";
+
+            locationResults.replaceChildren(
+                createElement(
+                    "div",
+                    "directory-empty",
+                    "Something went wrong while loading locations."
+                )
+            );
+
+            locationCount.textContent = "Unavailable";
+        }
+    }
+
+    function formatDate(value) {
+        if (!value) return "Date unavailable";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Date unavailable";
+        }
+
+        return new Intl.DateTimeFormat(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short"
+        }).format(date);
+    }
+
+    function renderPulse(reports) {
+        pulseResults.replaceChildren();
+
+        if (!pulseToggle.checked) {
+            pulseResults.hidden = true;
+            return;
+        }
+
+        pulseResults.hidden = false;
+
+        if (!reports.length) {
+            pulseResults.appendChild(
+                createElement(
+                    "div",
+                    "directory-empty",
+                    "No active Pulse reports linked to campus locations."
+                )
+            );
+            return;
+        }
+
+        reports.forEach((report) => {
+            const card = createElement("article", "pulse-report-card");
+            const content = createElement("div", "pulse-report-card__content");
+
+            const category = String(report.category || "Report")
+                .replace(/_/g, " ");
+
+            content.appendChild(
+                createElement("h3", "", category)
+            );
+
+            if (report.description) {
+                content.appendChild(
+                    createElement(
+                        "p",
+                        "pulse-report-card__description",
+                        report.description
+                    )
+                );
+            }
+
+            content.appendChild(
+                createElement(
+                    "span",
+                    "pulse-report-card__date",
+                    formatDate(report.reported_at)
+                )
+            );
+
+            card.appendChild(content);
+
+            if (report.url) {
+                const link = createElement(
+                    "a",
+                    "directory-action",
+                    "View report"
+                );
+
+                link.href = report.url;
+                card.appendChild(link);
+            }
+
+            pulseResults.appendChild(card);
+        });
     }
 
     async function loadPulse() {
-        const url = new URL(cfg.apiPulse, window.location.origin);
-        const res = await fetch(url, { credentials: 'same-origin' });
-        const data = await res.json();
-        return data.reports || [];
-    }
-
-    function escapeHtml(s) {
-        return String(s || '').replace(/[&<>"']/g, c => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        })[c]);
-    }
-
-    // ── Location rendering via Supercluster ────────────
-    // Active markers keyed by unique id, so we can diff on refresh.
-    //   individual location -> key: "loc:<location.id>"
-    //   cluster            -> key: "cluster:<cluster_id>"
-    const activeLocationMarkers = new Map();   // key -> { marker, kind }
-
-    let superclusterIndex = null;
-    let lastLocationPayloadSignature = null;
-
-    function buildSuperclusterIndex(locations) {
-        const features = locations.map(loc => ({
-            type: 'Feature',
-            properties: { ...loc },   // all fields preserved for popup
-            geometry: { type: 'Point', coordinates: [loc.lng, loc.lat] },
-        }));
-        const index = new window.Supercluster({
-            radius: 60,
-            maxZoom: 18,
-            minPoints: 2,
-        });
-        index.load(features);
-        return index;
-    }
-
-    function locationMarkerElement(loc) {
-        const el = document.createElement('div');
-        el.className = 'cos-location-marker';
-        el.style.cssText = 'width:14px;height:14px;border-radius:50%;background:#243B6B;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer;';
-        el.dataset.name = loc.name;
-        el.tabIndex = 0;
-        el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', loc.name);
-        return el;
-    }
-
-    function clusterMarkerElement(feature) {
-        const count = feature.properties.point_count;
-        const el = document.createElement('div');
-        el.className = 'cos-cluster';
-        el.style.cssText = 'width:32px;height:32px;border-radius:50%;background:#243B6B;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;';
-        el.textContent = count;
-        el.tabIndex = 0;
-        el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', `Cluster of ${count} locations`);
-        return el;
-    }
-
-    function openLocationPopup(loc, lngLat) {
-        const detailUrl = '/map/location/' + loc.id;
-        popup.setLngLat(lngLat).setHTML(
-            '<strong>' + escapeHtml(loc.name) + '</strong><br>' +
-            '<small>' + escapeHtml(loc.category) + '</small>' +
-            (loc.description ? '<br>' + escapeHtml(loc.description) : '') +
-            '<br><a href="' + detailUrl + '">Open details</a>'
-        ).addTo(map);
-    }
-
-    function wireLocationMarker(markerEl, loc, lngLat) {
-        const open = () => openLocationPopup(loc, lngLat);
-        markerEl.addEventListener('click', open);
-        markerEl.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                open();
-            }
-        });
-    }
-
-    function wireClusterMarker(markerEl, feature) {
-        const expand = () => {
-            const expansionZoom = superclusterIndex.getClusterExpansionZoom(feature.properties.cluster_id);
-            const coords = feature.geometry.coordinates;
-            map.flyTo({ center: coords, zoom: expansionZoom });
-            const statusEl = document.getElementById('map-status');
-            if (statusEl) {
-                statusEl.textContent = `Expanded cluster of ${feature.properties.point_count} locations.`;
-                statusEl.hidden = false;
-                // Hide again shortly after; the regular refresh will repopulate.
-                setTimeout(() => { statusEl.hidden = true; statusEl.textContent = ''; }, 2500);
-            }
-        };
-        markerEl.addEventListener('click', expand);
-        markerEl.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                expand();
-            }
-        });
-    }
-
-    function clearLocationMarkers() {
-        activeLocationMarkers.forEach(({ marker }) => marker.remove());
-        activeLocationMarkers.clear();
-    }
-
-    // Compute the new set of markers to show, diff against existing.
-    function refreshLocationMarkers() {
-        if (!superclusterIndex) {
-            clearLocationMarkers();
+        if (!pulseToggle.checked) {
+            pulseResults.hidden = true;
             return;
         }
-        const zoom = Math.floor(map.getZoom());
-        const bounds = map.getBounds();
-        const bbox = [
-            bounds.getWest(), bounds.getSouth(),
-            bounds.getEast(), bounds.getNorth(),
-        ];
-        const clusters = superclusterIndex.getClusters(bbox, zoom);
 
-        const nextKeys = new Set();
-
-        clusters.forEach(feature => {
-            const [lng, lat] = feature.geometry.coordinates;
-            const isCluster = feature.properties.cluster === true;
-
-            const key = isCluster
-                ? `cluster:${feature.properties.cluster_id}`
-                : `loc:${feature.properties.id}`;
-
-            nextKeys.add(key);
-
-            if (activeLocationMarkers.has(key)) {
-                // Already rendered — do nothing (avoid flicker).
-                return;
-            }
-
-            if (isCluster) {
-                const el = clusterMarkerElement(feature);
-                wireClusterMarker(el, feature);
-                const m = new mapboxgl.Marker(el).setLngLat([lng, lat]).addTo(map);
-                activeLocationMarkers.set(key, { marker: m, kind: 'cluster' });
-            } else {
-                const loc = feature.properties;
-                const el = locationMarkerElement(loc);
-                wireLocationMarker(el, loc, [lng, lat]);
-                const m = new mapboxgl.Marker(el).setLngLat([lng, lat]).addTo(map);
-                activeLocationMarkers.set(key, { marker: m, kind: 'location' });
-            }
-        });
-
-        // Remove markers that are no longer in the current view.
-        activeLocationMarkers.forEach((entry, key) => {
-            if (!nextKeys.has(key)) {
-                entry.marker.remove();
-                activeLocationMarkers.delete(key);
-            }
-        });
-    }
-
-    // Direct (non-clustered) rendering for small filtered results.
-    function renderLocationMarkersDirect(locations) {
-        clearLocationMarkers();
-        locations.forEach(loc => {
-            if (loc.lat == null || loc.lng == null) return;
-            const el = locationMarkerElement(loc);
-            wireLocationMarker(el, loc, [loc.lng, loc.lat]);
-            const m = new mapboxgl.Marker(el).setLngLat([loc.lng, loc.lat]).addTo(map);
-            activeLocationMarkers.set(`loc:${loc.id}`, { marker: m, kind: 'location' });
-        });
-    }
-
-    // ── Pulse markers (unchanged behavior) ────────────
-    const activePulseMarkers = [];
-
-    function clearPulseMarkers() {
-        activePulseMarkers.forEach(m => m.remove());
-        activePulseMarkers.length = 0;
-    }
-
-    function renderPulseMarkers(reports) {
-        clearPulseMarkers();
-        const showPulse = document.getElementById('toggle-pulse')?.checked;
-        if (!showPulse) return;
-
-        reports.forEach(r => {
-            if (r.lat == null || r.lng == null) return;
-            const el = document.createElement('div');
-            el.className = 'cos-pulse-marker';
-            el.style.cssText = 'width:12px;height:12px;border-radius:50%;background:#19C3E6;border:2px solid #fff;cursor:pointer;';
-            el.title = r.category;
-
-            const marker = new mapboxgl.Marker(el)
-                .setLngLat([r.lng, r.lat])
-                .addTo(map);
-
-            marker.getElement().addEventListener('click', () => {
-                popup.setLngLat([r.lng, r.lat]).setHTML(
-                    '<strong>' + escapeHtml(r.category.replace(/_/g, ' ')) + '</strong><br>' +
-                    '<small>confidence: ' + escapeHtml(r.confidence) + '</small><br>' +
-                    '<a href="' + r.url + '">Open report</a>'
-                ).addTo(map);
+        try {
+            const response = await fetch(cfg.apiPulse, {
+                credentials: "same-origin",
+                headers: { Accept: "application/json" }
             });
 
-            activePulseMarkers.push(marker);
-        });
-    }
-
-    // ── Status line (unchanged) ───────────────────────
-    function updateStatus(count) {
-        const el = document.getElementById('map-status');
-        if (!el) return;
-        const hasFilters = filtersActive();
-        let text = '';
-        if (count > 0 && hasFilters) {
-            text = count === 1
-                ? '1 location matches your search.'
-                : `${count} locations match your search.`;
-        } else if (count === 0 && hasFilters) {
-            text = 'No locations match your search. Try a different term.';
-        } else if (count === 0 && !hasFilters) {
-            text = 'No locations on this campus yet.';
-        }
-        if (text) {
-            el.textContent = text;
-            el.hidden = false;
-        } else {
-            el.textContent = '';
-            el.hidden = true;
-        }
-    }
-
-    function updateStatusError() {
-        const el = document.getElementById('map-status');
-        if (!el) return;
-        el.textContent = "Couldn't load locations. Retrying…";
-        el.hidden = false;
-    }
-
-    // ── Refresh orchestration ─────────────────────────
-    async function loadAndRender() {
-        const [locs, reports] = await Promise.all([loadLocations(), loadPulse()]);
-
-        // Locations
-        if (filtersActive() && locs.length <= 20) {
-            // Bypass clustering for small filtered results.
-            superclusterIndex = null;
-            lastLocationPayloadSignature = null;
-            renderLocationMarkersDirect(locs);
-        } else {
-            const signature = locs.length + '|' + locs.map(l => l.id).join(',');
-            if (signature !== lastLocationPayloadSignature) {
-                superclusterIndex = buildSuperclusterIndex(locs);
-                lastLocationPayloadSignature = signature;
-                clearLocationMarkers();   // payload changed; full reset
+            if (!response.ok) {
+                throw new Error(`Pulse request failed: ${response.status}`);
             }
-            refreshLocationMarkers();
-        }
 
-        // Pulse (always fresh render, unchanged behavior)
-        renderPulseMarkers(reports);
+            const data = await response.json();
+            const reports = Array.isArray(data.reports)
+                ? data.reports
+                : [];
 
-        updateStatus(locs.length);
-    }
+            renderPulse(reports);
 
-    map.on('load', loadAndRender);
+        } catch (error) {
+            console.error("Pulse reports could not be loaded:", error);
 
-    // Re-render clusters on map movement (not on every pan frame).
-    map.on('moveend', () => {
-        if (superclusterIndex) refreshLocationMarkers();
-    });
-
-    function debounce(fn, ms) {
-        let t;
-        return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-    }
-
-    // ── Polling / re-entrancy (unchanged semantics) ───
-    const POLL_INTERVAL_MS = 60000;
-    let refreshInFlight = false;
-    let pendingUserRefresh = false;
-    let pollTimer = null;
-
-    function schedulePoll() {
-        if (pollTimer !== null) return;
-        pollTimer = setInterval(() => {
-            if (document.visibilityState === 'visible') {
-                refresh({ userInitiated: false });
-            }
-        }, POLL_INTERVAL_MS);
-    }
-
-    function stopPoll() {
-        if (pollTimer !== null) {
-            clearInterval(pollTimer);
-            pollTimer = null;
+            pulseResults.replaceChildren(
+                createElement(
+                    "div",
+                    "directory-empty",
+                    "Couldn't load Pulse reports. Please try again later."
+                )
+            );
         }
     }
 
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-            refresh({ userInitiated: false });
-            schedulePoll();
+    function scheduleSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadLocations, 300);
+    }
+
+    searchInput.addEventListener("input", scheduleSearch);
+    categorySelect.addEventListener("change", loadLocations);
+
+    pulseToggle.addEventListener("change", () => {
+        if (pulseToggle.checked) {
+            loadPulse();
         } else {
-            stopPoll();
+            pulseResults.hidden = true;
         }
     });
 
-    window.addEventListener('pagehide', stopPoll);
-    map.on('load', schedulePoll);
-
-    const _refreshOnce = loadAndRender;
-
-    function refresh(opts) {
-        const userInitiated = !!(opts && opts.userInitiated);
-        if (refreshInFlight) {
-            if (userInitiated) pendingUserRefresh = true;
-            return;
+    function stopPulsePolling() {
+        if (pulseTimer !== null) {
+            clearInterval(pulseTimer);
+            pulseTimer = null;
         }
-        refreshInFlight = true;
-
-        const statusEl = document.getElementById('map-status');
-        if (statusEl) {
-            statusEl.hidden = true;
-            statusEl.textContent = '';
-        }
-
-        _refreshOnce()
-            .catch((err) => {
-                console.warn('map refresh failed', err);
-                updateStatusError();
-            })
-            .finally(() => {
-                refreshInFlight = false;
-                if (pendingUserRefresh) {
-                    pendingUserRefresh = false;
-                    refresh({ userInitiated: true });
-                }
-            });
     }
 
-    document.getElementById('map-search')?.addEventListener('input', debounce(() => refresh({ userInitiated: true }), 300));
-    document.getElementById('map-category')?.addEventListener('change', () => refresh({ userInitiated: true }));
-    document.getElementById('toggle-pulse')?.addEventListener('change', () => refresh({ userInitiated: true }));
+    function startPulsePolling() {
+        if (pulseTimer !== null) return;
+
+        pulseTimer = setInterval(() => {
+            if (
+                document.visibilityState === "visible" &&
+                pulseToggle.checked
+            ) {
+                loadPulse();
+            }
+        }, 60000);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            loadPulse();
+            startPulsePolling();
+        } else {
+            stopPulsePolling();
+        }
+    });
+
+    window.addEventListener("pagehide", stopPulsePolling);
+
+    loadLocations();
+    loadPulse();
+    startPulsePolling();
 })();

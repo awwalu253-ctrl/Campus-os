@@ -150,7 +150,7 @@ def approve_business(*, business, reviewer):
 
 def reject_business(*, business, reviewer, reason):
     """Reject a pending business profile with a mandatory reason."""
-    _require_reviewer(reviewer)
+    _require_business_access(business, reviewer)
 
     if business.status != "pending":
         raise ValueError("This business is no longer awaiting review.")

@@ -35,6 +35,29 @@ def _require_student(user):
 
     return profile.university_id
 
+def _require_approved_business_for_listing(product):
+    """Require an approved business for business-linked listings.
+
+    Legacy listings without a business profile remain supported.
+    """
+    if product.business_id is None:
+        return
+
+    business = db.session.execute(
+        select(BusinessProfile)
+        .where(BusinessProfile.id == product.business_id)
+        .execution_options(populate_existing=True)
+    ).scalar_one_or_none()
+
+    if (
+        business is None
+        or business.status != "approved"
+        or business.owner_id != product.seller_id
+        or business.university_id != product.university_id
+    ):
+        raise PermissionError(
+            "Your business must be approved to manage this listing."
+        )
 
 def _validate_listing_fields(
     *,
@@ -190,11 +213,7 @@ def update_product(
     """Update listing details without silently changing availability."""
     university_id = _require_student(user)
 
-    if product.seller_id != user.id:
-        raise PermissionError("You cannot edit another student's listing.")
-
-    if product.university_id != university_id:
-        raise PermissionError("This listing does not belong to your university.")
+    _require_product_owner(user=user, product=product)
 
     if product.status == "archived":
         raise ValueError("Archived listings cannot be edited.")
@@ -431,6 +450,8 @@ def save_product(*, user, product) -> MarketplaceSavedItem:
     if product.university_id != university_id:
         raise PermissionError("This listing does not belong to your university.")
 
+    _require_approved_business_for_listing(product)
+
     if product.seller_id == user.id:
         raise ValueError("You cannot save your own listing.")
 
@@ -506,14 +527,20 @@ def list_saved_products(*, user) -> list[Product]:
     return list(db.session.execute(stmt).scalars().all())
 
 def _require_product_owner(*, user, product):
-    """Validate that the current student owns this university listing."""
+    """Validate ownership and business approval for seller actions."""
     university_id = _require_student(user)
 
     if product.seller_id != user.id:
-        raise PermissionError("You cannot manage another student's listing.")
+        raise PermissionError(
+            "You cannot manage another student's listing."
+        )
 
     if product.university_id != university_id:
-        raise PermissionError("This listing does not belong to your university.")
+        raise PermissionError(
+            "This listing does not belong to your university."
+        )
+
+    _require_approved_business_for_listing(product)
 
 
 def pause_product(*, user, product) -> Product:

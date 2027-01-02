@@ -111,6 +111,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.internal_routes import bp as internal_bp
     from app.study.routes import bp as study_bp
     from app.marketplace.admin_routes import admin_bp as marketplace_admin_bp
+    from app.web.seo import bp as seo_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
@@ -130,6 +131,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(internal_bp)
     app.register_blueprint(study_bp)
     app.register_blueprint(marketplace_admin_bp)
+    app.register_blueprint(seo_bp)
 
     # ── Error handlers ──────────────────────────────────
     from app.core import errors
@@ -149,9 +151,6 @@ def create_app(config_name: str | None = None) -> Flask:
             }
         }
 
-    @app.context_processor
-    def inject_mapbox():
-        return {"MAPBOX_TOKEN": app.config.get("MAPBOX_TOKEN", "")}
 
     # ── Health checks ───────────────────────────────────
     @app.get("/healthz")

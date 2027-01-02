@@ -4,9 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101C2C">
-  <title>{% block title %}Campus OS{% endblock %} Â· {{ BRAND.name }}</title>
-  <meta name="description" content="{{ BRAND.tagline }}">
+
+  <title>{% block title %}Campus OS{% endblock %} · {{ BRAND.name }}</title>
+
+  <meta name="description" content="{% block meta_description %}Campus OS helps Nigerian university students discover campus places and services, explore student life, and stay organized in one place.{% endblock %}">
+  <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+
+  {% block canonical %}
+  <link rel="canonical" href="{{ request.url_root }}">
+  {% endblock %}
+
+  {% block social_meta %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Campus OS">
+  <meta property="og:title" content="Campus OS · Your campus. One place.">
+  <meta property="og:description" content="Discover campus places and services, explore student life, and stay organized with Campus OS.">
+  <meta property="og:url" content="{{ request.url_root }}">
+  <meta name="twitter:card" content="summary">
+  {% endblock %}
 
   <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
   <link rel="icon" href="{{ url_for('static', filename='icons/favicon.svg') }}" type="image/svg+xml">
@@ -22,8 +38,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/landing.css') }}">
+
   {% block head %}{% endblock %}
 </head>
+
 <body class="{% block body_class %}{% endblock %}">
 
   <!-- Navigation spinner overlay (hidden by default) -->
@@ -31,7 +49,7 @@
     <div class="nav-spinner__ring"></div>
   </div>
 
-  <!-- Splash lives on every page. splash.js decides whether to show it â€”
+  <!-- Splash lives on every page. splash.js decides whether to show it
        only on the very first page load of a standalone session. -->
   <div id="splash" class="splash" aria-hidden="true">
     <div class="splash__word">CAMPUS OS</div>
@@ -43,6 +61,7 @@
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/pwa/install.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/pwa/splash.js') }}" defer></script>
+
   {% block scripts %}{% endblock %}
 </body>
 </html>

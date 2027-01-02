@@ -61,50 +61,34 @@ def _staff_without_campus():
     )
 
 
+
 @bp.get("/")
 @login_required
 def index():
     campus_id = _campus_id()
+
     if not campus_id:
         if _staff_without_campus():
             flash("No campus data seeded yet. Run the seed scripts first.", "info")
             return redirect(url_for("admin.dashboard"))
+
         flash("Complete your campus setup first.", "info")
         return redirect(url_for("universities.onboarding"))
 
-    # Resolve the campus's coordinates for map centering.
-    # These columns were added in Phase 3.3 and may be NULL for
-    # campuses whose coordinates are not yet verified.
     from app.models import Campus
-    campus = db.session.get(Campus, campus_id)
-    campus_lat = campus.lat if campus else None
-    campus_lng = campus.lng if campus else None
 
-    # Determine whether the campus has any usable map data.
-    #
-    # "Usable map data" means either:
-    #   - the campus has center coordinates (lat/lng not NULL), OR
-    #   - the campus has at least one approved Location.
-    #
-    # The empty state is shown only when BOTH are absent. A campus with
-    # no coordinates but with approved locations still renders the map
-    # (currently with a fallback center — a documented limitation to be
-    # addressed in a future phase).
-    from app.maps.models import Location
-    has_approved_locations = (
-        db.session.query(Location.id)
-        .filter_by(campus_id=campus_id, status="approved")
-        .first()
-        is not None
-    )
+    campus = db.session.get(Campus, campus_id)
+    if not campus:
+        flash("Your campus could not be found. Please complete your campus setup.", "error")
+        return redirect(url_for("universities.onboarding"))
 
     return render_template(
         "pages/map/index.html",
         categories=loc_cats.all_categories(),
-        campus_lat=campus_lat,
-        campus_lng=campus_lng,
-        has_approved_locations=has_approved_locations,
+        campus_name=campus.name,
+        university_name=campus.university.name,
     )
+
 
 
 @bp.get("/api/locations")

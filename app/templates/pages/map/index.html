@@ -1,33 +1,43 @@
-﻿{# app/templates/pages/map/index.html #}
-{% extends "layouts/app_shell.html" %}
-{% block title %}Map{% endblock %}
-{% block head %}
-  <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet">
-  <script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js"></script>
-  <script src="{{ url_for('static', filename='js/vendor/supercluster.min.js') }}" defer></script>
+﻿{% extends "layouts/app_shell.html" %}
+{% block title %}Campus Directory{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/map.css') }}">
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/map.css') }}">
 {% endblock %}
 
 {% block content %}
+<section class="campus-directory">
 
-{# Compute whether the campus has any usable map data. If neither
-   coordinates nor approved locations exist, we render an honest
-   empty state instead of a misleading map centered on UNILORIN. #}
-{% set has_coords = campus_lat is not none and campus_lng is not none %}
-{% set has_usable_data = has_coords or has_approved_locations %}
+  <header class="campus-directory__header">
+    <div>
+      <p class="campus-directory__eyebrow">CAMPUS</p>
+      <h1 class="campus-directory__title">Campus Directory</h1>
+      <p class="campus-directory__subtitle">
+        Discover places and find your way around {{ campus_name }}.
+      </p>
+      <p class="campus-directory__university">{{ university_name }}</p>
+    </div>
 
-{% if has_usable_data %}
-  {# â”€â”€ Normal map layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
+    <a class="btn btn--primary" href="{{ url_for('maps.suggest') }}">
+      Suggest a location
+    </a>
+  </header>
+
   <div class="map-toolbar">
-    <input id="map-search" type="search" placeholder="Search locations..." autocomplete="off">
-    <select id="map-category">
+    <input
+      id="map-search"
+      type="search"
+      placeholder="Search buildings, hostels, lecture halls..."
+      autocomplete="off"
+      aria-label="Search campus locations"
+    >
+
+    <select id="map-category" aria-label="Filter by category">
       <option value="">All categories</option>
       {% for c in categories %}
         <option value="{{ c.key }}">{{ c.label }}</option>
       {% endfor %}
     </select>
-    <a class="btn btn--ghost" href="{{ url_for('maps.suggest') }}">+ Suggest</a>
   </div>
 
   <div
@@ -35,43 +45,50 @@
     class="map-status"
     role="status"
     aria-live="polite"
-    hidden
-  ></div>
+  >Loading campus locations...</div>
 
-  <div id="map" class="map-canvas" data-mapbox-token="{{ MAPBOX_TOKEN }}"></div>
-
-  <div class="map-legend">
-    <label><input type="checkbox" id="toggle-pulse" checked> Show live Pulse</label>
-  </div>
-{% else %}
-  {# â”€â”€ Empty state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
-  <div class="map-empty-state">
-    <div class="map-empty-state__inner">
-      <h2 class="map-empty-state__title">
-        Map data isn't available for this campus yet.
-      </h2>
-      <p class="map-empty-state__body">
-        Help build your campus map by suggesting a location.
-      </p>
-      <a class="btn btn--primary" href="{{ url_for('maps.suggest') }}">
-        Suggest a location
-      </a>
+  <section class="directory-section" aria-labelledby="locations-heading">
+    <div class="directory-section__heading">
+      <div>
+        <h2 id="locations-heading">Places on campus</h2>
+        <p>Find a destination and get walking directions.</p>
+      </div>
+      <span id="location-count" class="directory-count">0 places</span>
     </div>
-  </div>
-{% endif %}
+
+    <div id="location-results" class="location-grid">
+      <div class="directory-loading">Loading locations...</div>
+    </div>
+  </section>
+
+  <section class="directory-section pulse-section" aria-labelledby="pulse-heading">
+    <div class="directory-section__heading">
+      <div>
+        <h2 id="pulse-heading">Campus Pulse</h2>
+        <p>Active reports linked to campus locations.</p>
+      </div>
+
+      <label class="pulse-toggle" for="toggle-pulse">
+        <input type="checkbox" id="toggle-pulse" checked>
+        Show reports
+      </label>
+    </div>
+
+    <div id="pulse-results" class="pulse-list">
+      <div class="directory-loading">Loading reports...</div>
+    </div>
+  </section>
+
+</section>
 
 <script>
   window.CAMPUS_OS = {
-    mapboxToken: {{ MAPBOX_TOKEN|tojson }},
-    apiLocations: "{{ url_for('maps.api_locations') }}",
-    apiPulse: "{{ url_for('maps.api_pulse') }}",
-    suggestUrl: "{{ url_for('maps.suggest') }}",
-    campusLat: {{ (campus_lat if campus_lat is not none else 'null')|safe }},
-    campusLng: {{ (campus_lng if campus_lng is not none else 'null')|safe }},
-    hasApprovedLocations: {{ 'true' if has_approved_locations else 'false' }}
+    apiLocations: {{ url_for('maps.api_locations')|tojson }},
+    apiPulse: {{ url_for('maps.api_pulse')|tojson }},
+    campusName: {{ campus_name|tojson }},
+    universityName: {{ university_name|tojson }}
   };
 </script>
-{% if has_usable_data %}
+
 <script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
-{% endif %}
 {% endblock %}

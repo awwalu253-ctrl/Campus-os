@@ -91,8 +91,7 @@ class BaseConfig:
     # ── Branding ────────────────────────────────────────
     DEFAULT_UNIVERSITY_SLUG = os.getenv("DEFAULT_UNIVERSITY_SLUG", "unilorin")
 
-    # ── Mapbox ──────────────────────────────────────────
-    MAPBOX_TOKEN = os.getenv("MAPBOX_TOKEN", "")
+   # ── Campus location infrastructure ──
     POSTGIS_ENABLED = _bool("POSTGIS_ENABLED", True)
 
     # Supabase Storage

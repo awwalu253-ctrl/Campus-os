@@ -1,42 +1,188 @@
 {% extends "layouts/app_shell.html" %}
 {% block title %}Campus Pulse{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/pulse.css') }}">
+{% endblock %}
+
 {% block content %}
-<section class="greeting">
-  <h1>Campus Pulse</h1>
-  <p class="muted">What's happening around campus right now.</p>
-</section>
+<section class="pulse-page">
 
-<p style="margin: var(--sp-3) 0;">
-  <a class="btn btn--primary" href="{{ url_for('pulse.report_new') }}">Post a report</a>
-</p>
+  <header class="pulse-hero">
+    <div class="pulse-hero__content">
+      <span class="pulse-hero__eyebrow">
+        <span class="pulse-hero__indicator"></span>
+        CAMPUS COMMUNITY
+      </span>
 
-{% if not reports %}
-  <div class="card">
-    <p class="muted">No active reports right now. Be the first to post one.</p>
-  </div>
-{% else %}
-  <ul class="pulse-list">
-    {% for r in reports %}
-      {% set meta = categories_by_group %}
-      <li class="card pulse-item">
-        <a href="{{ url_for('pulse.report_detail', report_id=r.id) }}" class="pulse-item__link">
-          <div class="pulse-item__top">
-            <span class="pulse-status pulse-status--{{ 'green' if r.confidence == 'high' else 'amber' if r.confidence == 'medium' else 'blue' }}">
-              {{ r.category.replace('_',' ') }}
-            </span>
-            <span class="muted pulse-item__time">
-              {{ r.reported_at.strftime('%H:%M') }} · conf: {{ r.confidence }}
-            </span>
-          </div>
-          {% if r.description %}
-            <p class="pulse-item__desc">{{ r.description }}</p>
-          {% endif %}
-          <div class="pulse-item__meta muted">
-            Confirms: {{ r.confirmation_count }} · Disagrees: {{ r.disagreement_count }}
-          </div>
+      <h1>Campus Pulse</h1>
+
+      <p>
+        Stay informed about what's happening around your campus.
+        Share updates and keep your community in the loop.
+      </p>
+
+      <a class="btn btn--primary pulse-hero__action"
+         href="{{ url_for('pulse.report_new') }}">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"/>
+        </svg>
+        Post a report
+      </a>
+    </div>
+
+    <div class="pulse-hero__visual" aria-hidden="true">
+      <div class="pulse-hero__orb pulse-hero__orb--outer"></div>
+      <div class="pulse-hero__orb pulse-hero__orb--inner"></div>
+
+      <svg class="pulse-hero__wave"
+           viewBox="0 0 240 100"
+           fill="none">
+        <path d="M5 51H55L73 51L91 17L111 83L130 38L145 51H235"
+              stroke="#20C9B0"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </header>
+
+  <section class="pulse-overview" aria-label="Pulse overview">
+    <div class="pulse-overview__item">
+      <span class="pulse-overview__label">Campus updates</span>
+      <strong class="pulse-overview__value">
+        {{ reports|length }}
+      </strong>
+      <span class="pulse-overview__hint">Currently available</span>
+    </div>
+
+    <div class="pulse-overview__item pulse-overview__item--accent">
+      <span class="pulse-overview__label">Community powered</span>
+      <strong class="pulse-overview__value">Together</strong>
+      <span class="pulse-overview__hint">Your reports keep students informed</span>
+    </div>
+  </section>
+
+  <section class="pulse-feed" aria-labelledby="pulse-feed-heading">
+
+    <div class="pulse-feed__heading">
+      <div>
+        <span class="pulse-section-label">CAMPUS ACTIVITY</span>
+        <h2 id="pulse-feed-heading">Latest reports</h2>
+        <p>Updates shared by your campus community.</p>
+      </div>
+
+      {% if reports %}
+        <span class="pulse-feed__count">
+          {{ reports|length }} {{ 'report' if reports|length == 1 else 'reports' }}
+        </span>
+      {% endif %}
+    </div>
+
+    {% if not reports %}
+      <div class="pulse-empty">
+        <div class="pulse-empty__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3 12h4l3-8 4 16 3-8h4"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h3>It's quiet around campus</h3>
+        <p>
+          There are no active reports right now.
+          Be the first to share something happening on campus.
+        </p>
+
+        <a class="btn btn--primary"
+           href="{{ url_for('pulse.report_new') }}">
+          Share an update
         </a>
-      </li>
-    {% endfor %}
-  </ul>
-{% endif %}
+      </div>
+
+    {% else %}
+      <ul class="pulse-list">
+        {% for r in reports %}
+          <li class="card pulse-item">
+
+            <a href="{{ url_for('pulse.report_detail', report_id=r.id) }}"
+               class="pulse-item__link">
+
+              <div class="pulse-item__top">
+                <span class="pulse-status pulse-status--{{ 'green' if r.confidence == 'high' else 'amber' if r.confidence == 'medium' else 'blue' }}">
+                  {{ r.category.replace('_', ' ') }}
+                </span>
+
+                <span class="pulse-item__time">
+                  <time datetime="{{ r.reported_at.isoformat() }}">
+                    {{ r.reported_at.strftime('%H:%M') }}
+                  </time>
+                </span>
+              </div>
+
+              {% if r.description %}
+                <p class="pulse-item__desc">{{ r.description }}</p>
+              {% else %}
+                <p class="pulse-item__desc pulse-item__desc--empty">
+                  No additional description provided.
+                </p>
+              {% endif %}
+
+              <div class="pulse-item__footer">
+                <span class="pulse-item__confidence pulse-item__confidence--{{ r.confidence }}">
+                  <span class="pulse-item__confidence-dot"></span>
+                  {{ r.confidence|capitalize }} confidence
+                </span>
+
+                <span class="pulse-item__meta">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"/>
+                    </svg>
+                    {{ r.confirmation_count }}
+                  </span>
+
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="m19 12-4-4-4 4"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            transform="rotate(180 12 12)"/>
+                    </svg>
+                    {{ r.disagreement_count }}
+                  </span>
+
+                  <span class="pulse-item__view">
+                    View report
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M5 12h14m-6-6 6 6-6 6"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </span>
+              </div>
+
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+  </section>
+</section>
 {% endblock %}

@@ -1,5 +1,38 @@
 {% extends "base.html" %}
 {% block body_class %}page-landing{% endblock %}
+
+{% block title %}Campus OS — Student Campus Platform{% endblock %}
+
+{% block meta_description %}
+Campus OS is a platform for Nigerian university students to discover campus places, find services, explore student activities, and organize academic life.
+{% endblock %}
+
+{% block canonical %}
+<link rel="canonical" href="https://getcampusos.com.ng/">
+{% endblock %}
+
+{% block social_meta %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Campus OS">
+<meta property="og:title" content="Campus OS — Your campus. One place.">
+<meta property="og:description" content="Discover campus places and services, explore student life, and stay organized with Campus OS.">
+<meta property="og:url" content="https://getcampusos.com.ng/">
+<meta name="twitter:card" content="summary">
+{% endblock %}
+
+{% block head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Campus OS",
+  "alternateName": "CampusOS",
+  "url": "https://getcampusos.com.ng/",
+  "description": "A platform helping Nigerian university students discover campus places and services, explore student life, and stay organized."
+}
+</script>
+{% endblock %}
+
 {% block body %}
 <main class="landing">
   <div class="landing__inner">

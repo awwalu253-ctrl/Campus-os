@@ -1,136 +1,720 @@
+/* =========================================================
+   CAMPUS DIRECTORY
+   Follows the existing Campus OS / Marketplace design system.
+   ========================================================= */
+
+.campus-directory {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-bottom: var(--sp-6);
+}
+
+/* Header */
+
+.campus-directory__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+
+.campus-directory__eyebrow {
+  margin: 0 0 var(--sp-1);
+  color: var(--color-primary);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.campus-directory__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+
+.campus-directory__subtitle {
+  margin: var(--sp-2) 0 0;
+  color: var(--color-text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.campus-directory__university {
+  margin: var(--sp-1) 0 0;
+  color: var(--color-text-3);
+  font-size: var(--fs-xs);
+}
+
+/* Search and filters */
+
 .map-toolbar {
-  display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3);
-  position: sticky; top: 0; z-index: 5;
-  background: var(--color-bg); padding: var(--sp-2) 0;
-}
-.map-toolbar input, .map-toolbar select {
-  flex: 1; min-height: 40px; padding: 0 var(--sp-3);
-  border: 1px solid var(--color-border); border-radius: var(--radius-md);
-  background: #fff;
-}
-.map-canvas {
-  width: 100%; height: 60dvh; min-height: 360px;
-  border-radius: var(--radius-lg); overflow: hidden;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  margin-bottom: var(--sp-4);
   border: 1px solid var(--color-border);
-}
-.map-toolbar .btn { flex: 0 0 auto; }
-.map-legend {
-  margin-top: var(--sp-3); font-size: var(--fs-sm);
-  display: flex; gap: var(--sp-3);
-}
-@media (min-width: 1024px) {
-  .map-canvas { height: 70dvh; }
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-/* ═══════════════════════════════════════════════════════
-   Location marker tooltips
-   ─────────────────────────────────────────────────────
-   Styled hover/focus label above each .cos-marker.
-   Reads the marker's data-name attribute set in map.js.
-   Append-only; no existing rules touched.
-   ═══════════════════════════════════════════════════════ */
-
-/* Ensure the marker can host an absolutely-positioned ::after
-   without disrupting Mapbox's positioning. Mapbox sets the
-   marker's outer element position; .cos-marker itself is a
-   child. `position: relative` here scopes the tooltip to this
-   marker, not to the map container. */
-.cos-marker {
-  position: relative;
+.map-toolbar input,
+.map-toolbar select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  outline: none;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-sm);
 }
 
-/* Tooltip: hidden by default, shown on hover or keyboard focus. */
-.cos-marker::after {
-  content: attr(data-name);
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: 220px;
-  padding: 4px 10px;
+.map-toolbar input {
+  flex: 1;
+}
+
+.map-toolbar select {
+  flex: 0 0 200px;
+}
+
+.map-toolbar input:focus,
+.map-toolbar select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+/* Status */
+
+.map-status {
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-2);
+  color: var(--color-text-2);
+  font-size: var(--fs-xs);
+}
+
+.map-status:empty,
+.map-status[hidden] {
+  display: none;
+}
+
+/* Sections */
+
+.directory-section {
+  margin-top: var(--sp-5);
+}
+
+.directory-section__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.directory-section__heading h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.directory-section__heading p {
+  margin: var(--sp-1) 0 0;
+  color: var(--color-text-2);
+  font-size: var(--fs-sm);
+}
+
+.directory-count {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-2);
+  color: var(--color-text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* Location grid */
+
+.location-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.campus-location-card,
+.pulse-report-card {
+  min-width: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.campus-location-card:hover,
+.pulse-report-card:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
+
+.campus-location-card__category {
+  display: inline-block;
+  padding: 4px 8px;
+  margin-bottom: var(--sp-2);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.campus-location-card h3,
+.pulse-report-card h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.campus-location-card__description,
+.pulse-report-card__description {
+  margin: var(--sp-2) 0;
+  color: var(--color-text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.campus-location-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  color: var(--color-text-3);
+  font-size: var(--fs-xs);
+}
+
+.campus-location-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.directory-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-2);
-  font-family: var(--font-sans);
   font-size: var(--fs-xs);
-  font-weight: 500;
-  line-height: 1.35;
-  white-space: normal;
-  text-align: center;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--t-fast);
-  z-index: 5;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 150ms ease, border-color 150ms ease;
 }
 
-/* Small triangular pointer under the tooltip. */
-.cos-marker::before {
-  content: '';
-  position: absolute;
-  bottom: calc(100% + 3px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 5px solid var(--color-surface);
-  filter: drop-shadow(0 1px 0 var(--color-border));
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--t-fast);
-  z-index: 4;
+.directory-action:hover {
+  border-color: var(--color-primary);
 }
 
-/* Show tooltip on hover. */
-.cos-marker:hover::after,
-.cos-marker:hover::before {
-  opacity: 1;
+.directory-action--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
 }
 
-/* Show tooltip on keyboard focus. :focus-visible keeps it from
-   appearing on mouse-click focus, which would look odd since the
-   popup is about to open anyway. */
-.cos-marker:focus-visible::after,
-.cos-marker:focus-visible::before {
-  opacity: 1;
+.directory-action--primary:hover {
+  opacity: .9;
 }
 
-/* Visible focus ring on the marker when reached by keyboard. */
-.cos-marker:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--color-surface),
-    0 0 0 4px var(--color-accent);
-}
+/* Empty and loading states */
 
-/* If a marker is ever inside the pulse layer (not currently the
-   case), tooltips would collide. This is future-proofing only. */
-.cos-marker[data-name=""]::after {
-  display: none;
-} 
-
-
-/* ═══════════════════════════════════════════════════════
-   Map status line
-   ─────────────────────────────────────────────────────
-   Rendered between the toolbar and the map canvas.
-   Populated by map.js after each refresh: filter result
-   counts, "no results" messages, or fetch errors.
-   Hidden by default via the HTML `hidden` attribute;
-   map.js un-hides it when there's a message to show.
-   ═══════════════════════════════════════════════════════ */
-
-.map-status {
-  padding: var(--sp-2) var(--sp-4);
-  font-size: var(--fs-sm);
+.directory-empty,
+.directory-loading {
+  grid-column: 1 / -1;
+  padding: var(--sp-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: var(--color-text-2);
-  background: var(--color-bg-2);
-  border-bottom: 1px solid var(--color-border);
+  font-size: var(--fs-sm);
+  text-align: center;
+  line-height: 1.6;
 }
 
-.map-status[hidden] {
-  display: none;
+/* Campus Pulse */
+
+.pulse-section {
+  padding: var(--sp-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-2);
+}
+
+.pulse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--color-text-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pulse-toggle input {
+  accent-color: var(--color-primary);
+}
+
+.pulse-list {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.pulse-report-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.pulse-report-card__content {
+  min-width: 0;
+}
+
+.pulse-report-card__date {
+  display: block;
+  margin-top: var(--sp-2);
+  color: var(--color-text-3);
+  font-size: var(--fs-xs);
+}
+
+/* Accessibility */
+
+.directory-action:focus-visible,
+.directory-suggest:focus-visible,
+.map-toolbar input:focus-visible,
+.map-toolbar select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .campus-directory__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .location-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .map-toolbar select {
+    flex-basis: 175px;
+  }
+}
+
+@media (max-width: 520px) {
+  .map-toolbar {
+    flex-direction: column;
+  }
+
+  .map-toolbar select {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .location-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .directory-section__heading {
+    align-items: flex-start;
+  }
+
+  .pulse-section {
+    padding: var(--sp-3);
+  }
+
+  .pulse-report-card {
+    flex-direction: column;
+  }
+
+  .campus-location-card__actions {
+    flex-direction: column;
+  }
+
+  .campus-location-card__actions .directory-action {
+    width: 100%;
+  }
+}
+
+
+/* =========================================================
+   CAMPUS DIRECTORY — PREMIUM VISUAL LAYER
+   Preserves Campus OS navy, mint, teal and blue identity.
+   ========================================================= */
+
+.campus-directory {
+  animation: directory-page-enter .55s ease both;
+}
+
+@keyframes directory-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Premium campus header */
+
+.campus-directory__header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 205px;
+  align-items: center;
+  padding: clamp(24px, 4vw, 38px);
+  margin-bottom: var(--sp-4);
+  border: 1px solid rgba(32, 201, 176, .18);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      ellipse at 88% 15%,
+      rgba(32, 201, 176, .17),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 65% 110%,
+      rgba(98, 184, 255, .10),
+      transparent 42%
+    ),
+    linear-gradient(120deg, #101C2C, #142338);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .13);
+}
+
+.campus-directory__header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  top: -130px;
+  right: 10%;
+  border: 1px solid rgba(32, 201, 176, .15);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 30px rgba(32, 201, 176, .025),
+    0 0 0 60px rgba(32, 201, 176, .02);
+  animation: directory-orbit 18s linear infinite;
+}
+
+.campus-directory__header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 180px;
+  right: 15%;
+  bottom: -135px;
+  border-radius: 50%;
+  background: rgba(32, 201, 176, .13);
+  filter: blur(45px);
+}
+
+@keyframes directory-orbit {
+  to { transform: rotate(360deg); }
+}
+
+.campus-directory__eyebrow {
+  color: #20C9B0;
+  letter-spacing: .16em;
+}
+
+.campus-directory__title {
+  color: #F5F8FC;
+  font-size: clamp(2rem, 4vw, 2.65rem);
+  letter-spacing: -.045em;
+}
+
+.campus-directory__subtitle {
+  max-width: 490px;
+  color: #B6C5D6;
+}
+
+.campus-directory__university {
+  color: #8FA7BD;
+}
+
+/* Premium suggestion button */
+
+.campus-directory__header .btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 5px 18px rgba(32, 201, 176, .16);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.campus-directory__header .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(32, 201, 176, .25);
+}
+
+/* Search surface */
+
+.map-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, .07);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.map-toolbar:focus-within {
+  border-color: rgba(32, 201, 176, .55);
+  box-shadow: 0 0 0 3px rgba(32, 201, 176, .08);
+}
+
+.map-toolbar input,
+.map-toolbar select {
+  border-color: transparent;
+  background: var(--color-bg-2);
+  border-radius: 9px;
+  transition: background .2s ease;
+}
+
+.map-toolbar input:focus,
+.map-toolbar select:focus {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Section headings */
+
+.directory-section__heading {
+  margin-bottom: 18px;
+}
+
+.directory-section__heading h2 {
+  letter-spacing: -.035em;
+}
+
+.directory-section__heading h2::after {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-top: 7px;
+  border-radius: 10px;
+  background: #20C9B0;
+}
+
+/* Location cards */
+
+.location-grid {
+  gap: 14px;
+}
+
+.campus-location-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 175px;
+  border-radius: 13px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .045);
+  animation: location-card-enter .45s ease both;
+  transition:
+    transform .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.campus-location-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    #20C9B0,
+    #62B8FF,
+    transparent 85%
+  );
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+.campus-location-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(32, 201, 176, .45);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .10);
+}
+
+.campus-location-card:hover::before {
+  opacity: 1;
+}
+
+@keyframes location-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.campus-location-card:nth-child(2) { animation-delay: 35ms; }
+.campus-location-card:nth-child(3) { animation-delay: 70ms; }
+.campus-location-card:nth-child(4) { animation-delay: 105ms; }
+.campus-location-card:nth-child(5) { animation-delay: 140ms; }
+.campus-location-card:nth-child(6) { animation-delay: 175ms; }
+
+.campus-location-card__category {
+  border: 1px solid rgba(32, 201, 176, .13);
+  background: rgba(32, 201, 176, .09);
+  color: #0D9488;
+  border-radius: 6px;
+  letter-spacing: .04em;
+}
+
+.campus-location-card h3 {
+  transition: color .2s ease;
+}
+
+.campus-location-card:hover h3 {
+  color: var(--color-primary);
+}
+
+.directory-action {
+  transition:
+    transform .2s ease,
+    background .2s ease,
+    border-color .2s ease;
+}
+
+.directory-action:hover {
+  transform: translateY(-1px);
+}
+
+.directory-action--primary {
+  box-shadow: 0 3px 12px rgba(32, 201, 176, .15);
+}
+
+/* Location count */
+
+.directory-count {
+  border-color: rgba(32, 201, 176, .2);
+  background: rgba(32, 201, 176, .07);
+  color: var(--color-primary);
+}
+
+/* Pulse */
+
+.pulse-section {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      rgba(98, 184, 255, .08),
+      transparent 45%
+    ),
+    var(--color-bg-2);
+}
+
+.pulse-section .directory-section__heading h2::after {
+  background: #62B8FF;
+}
+
+.pulse-toggle {
+  padding: 7px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  transition: border-color .2s ease;
+}
+
+.pulse-toggle:hover {
+  border-color: var(--color-primary);
+}
+
+.pulse-toggle input {
+  accent-color: #20C9B0;
+}
+
+/* Loading and empty states */
+
+.directory-loading,
+.directory-empty {
+  border-style: solid;
+  background: var(--color-surface);
+  animation: directory-page-enter .3s ease both;
+}
+
+/* Motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-directory,
+  .campus-directory__header::before,
+  .campus-location-card,
+  .directory-loading,
+  .directory-empty {
+    animation: none !important;
+  }
+
+  .campus-location-card,
+  .directory-action,
+  .campus-directory__header .btn {
+    transition: none !important;
+  }
+}
+
+/* Mobile refinement */
+
+@media (max-width: 760px) {
+  .campus-directory__header {
+    min-height: 190px;
+  }
+
+  .campus-directory__header::before {
+    right: -100px;
+  }
+
+  .campus-location-card {
+    min-height: auto;
+  }
 }

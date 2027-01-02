@@ -1,4 +1,4 @@
-"""Phase 3 smoke test — verify map page loads the Supercluster vendor file.
+"""Smoke tests for the campus directory page.
 
 This test does NOT prove clustering works in the browser. It only verifies
 that the server renders the script tag pointing at the vendored file.
@@ -49,20 +49,28 @@ def _login(client, user_id):
         sess["_fresh"] = True
 
 
-def test_map_page_renders_supercluster_script_tag(app, client):
+
+def test_map_page_renders_campus_directory(app, client):
     with app.app_context():
-        uid = _make_campus_and_user(app)
-        _login(client, uid)
-        rv = client.get("/map/")
-        # Note: index() may redirect to onboarding if the campus has no
-        # approved locations and no coordinates. Our test campus has
-        # coordinates, so the map page renders with the empty state.
-        # Either way, the head block (supercluster <script>) should render.
-        assert rv.status_code in (200, 302)
-        if rv.status_code == 200:
-            body = rv.get_data(as_text=True)
-            assert "supercluster.min.js" in body
-            assert "map.js" in body
+        user_id = _make_campus_and_user(app)
+        _login(client, user_id)
+
+        response = client.get("/map/")
+        assert response.status_code == 200
+
+        body = response.get_data(as_text=True)
+
+        assert "Campus Directory" in body
+        assert 'id="map-search"' in body
+        assert 'id="map-category"' in body
+        assert 'id="location-results"' in body
+        assert 'id="pulse-results"' in body
+        assert "map.js" in body
+
+        # The directory must not load the retired clustering library.
+        assert "supercluster.min.js" not in body
+        assert "mapbox" not in body.lower()
+
 
 
 def test_api_locations_returns_all_locations_without_clustering(app, client):

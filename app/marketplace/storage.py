@@ -235,7 +235,13 @@ def upload_images(images, *, university_id, product_id):
             uploaded_keys.append(key)
 
     except Exception as exc:
-        delete_images(uploaded_keys)
+        cleanup_succeeded = delete_images(uploaded_keys)
+
+        if uploaded_keys and not cleanup_succeeded:
+            current_app.logger.error(
+                "Failed upload left %s Marketplace object(s) requiring cleanup.",
+                len(uploaded_keys),
+            )
 
         if isinstance(exc, ImageStorageError):
             raise
@@ -273,11 +279,15 @@ def upload_business_logo(image, *, university_id, business_id):
     return key
     
 def delete_images(keys):
-    """Delete stored Marketplace photos."""
-    keys = [key for key in keys if key]
+    """Delete stored Marketplace photos.
+
+    Returns True when deletion succeeds, False when cleanup fails.
+    Cleanup failures are logged but never interrupt the caller.
+    """
+    keys = list(dict.fromkeys(key for key in keys if key))
 
     if not keys:
-        return
+        return True
 
     try:
         payload = json.dumps({"prefixes": keys}).encode("utf-8")
@@ -289,10 +299,14 @@ def delete_images(keys):
             content_type="application/json",
         )
 
+        return True
+
     except Exception:
         current_app.logger.exception(
-            "Marketplace photo cleanup failed."
+            "Marketplace photo cleanup failed for %s object(s).",
+            len(keys),
         )
+        return False
 
 
 def public_url(key):

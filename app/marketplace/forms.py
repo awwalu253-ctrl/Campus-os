@@ -11,6 +11,7 @@ from wtforms import (
 )
 from wtforms.validators import (
     DataRequired,
+    InputRequired,
     Length,
     NumberRange,
     Optional,
@@ -56,7 +57,7 @@ class ProductForm(FlaskForm):
         "Price (NGN)",
         places=2,
         validators=[
-            DataRequired(message="Enter a price."),
+            InputRequired(message="Enter a price."),
             NumberRange(min=0, message="Price cannot be negative."),
         ],
     )
@@ -86,7 +87,7 @@ class ProductForm(FlaskForm):
     stock_quantity = IntegerField(
         "Quantity available",
         validators=[
-            DataRequired(message="Enter the available quantity."),
+            InputRequired(message="Enter the available quantity."),
             NumberRange(
                 min=0,
                 max=10000,

@@ -1,16 +1,16 @@
-def register_headers(app):
-    is_production = (app.config.get("ENV") == "production")
 
-    # Content Security Policy — allows Mapbox, Google Fonts, and self.
-    # Blocks inline scripts except where the map template uses them
-    # (that template passes a JSON config via a <script> block).
+def register_headers(app):
+    is_production = app.config.get("ENV") == "production"
+
+    # Campus Directory uses same-origin APIs and external Google Maps links.
+    # Supabase remains allowed for stored marketplace images.
     csp = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://api.mapbox.com; "
-        "style-src 'self' 'unsafe-inline' https://api.mapbox.com https://fonts.googleapis.com; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
-        "img-src 'self' data: blob: https://api.mapbox.com https://*.tiles.mapbox.com https://pvkshjgkauzrjtbpizfo.supabase.co; "
-        "connect-src 'self' https://api.mapbox.com https://events.mapbox.com; "
+        "img-src 'self' data: blob: https://pvkshjgkauzrjtbpizfo.supabase.co; "
+        "connect-src 'self'; "
         "worker-src 'self' blob:; "
         "frame-ancestors 'none'; "
         "base-uri 'self'; "
@@ -22,7 +22,10 @@ def register_headers(app):
     def _headers(resp):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        resp.headers.setdefault(
+            "Referrer-Policy",
+            "strict-origin-when-cross-origin",
+        )
         resp.headers.setdefault(
             "Permissions-Policy",
             "geolocation=(self), camera=(), microphone=()",
@@ -34,4 +37,5 @@ def register_headers(app):
                 "Strict-Transport-Security",
                 "max-age=31536000; includeSubDomains",
             )
+
         return resp

@@ -11,6 +11,8 @@ from app.extensions import db
 from app.marketplace.models import BusinessProfile
 from app.models import Campus, University
 from app.models.staff import StaffCampusAssignment
+from app.marketplace import admin_services
+from app.models import Campus, University, User
 
 
 def _login(client, user_id):
@@ -317,3 +319,29 @@ def test_already_reviewed_business_cannot_be_approved_again(app, client):
     )
 
     assert response.status_code == 404
+
+def test_campus_admin_cannot_reject_business_outside_assigned_campus(app):
+    with app.app_context():
+        assigned_campus = _make_campus()
+        other_campus = _make_campus()
+
+        owner_id = _make_user()
+        admin_id = _make_user("campus_admin")
+
+        _assign_staff(admin_id, assigned_campus.id)
+
+        business_id = _make_business(owner_id, other_campus)
+
+        reviewer = db.session.get(User, admin_id)
+        business = db.session.get(BusinessProfile, business_id)
+
+        with pytest.raises(PermissionError):
+            admin_services.reject_business(
+                business=business,
+                reviewer=reviewer,
+                reason="Test rejection.",
+            )
+
+        db.session.refresh(business)
+        assert business.status == "pending"
+        assert business.rejection_reason is None

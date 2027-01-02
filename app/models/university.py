@@ -26,6 +26,11 @@ class Campus(UUIDMixin, TimestampMixin, db.Model):
     lat = db.Column(db.Float, nullable=True)
     lng = db.Column(db.Float, nullable=True)
 
+    google_maps_place_id = db.Column(
+        db.String(255),
+        nullable=True,
+    )
+
     university = db.relationship("University", back_populates="campuses")
     faculties = db.relationship("Faculty", back_populates="campus",
                                 cascade="all, delete-orphan")
